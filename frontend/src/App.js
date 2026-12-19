@@ -266,7 +266,9 @@ function App() {
       <Box sx={{ 
         // Fixed AppBar (48px) plus whatever the status bar overlays on iOS.
         pt: 'calc(48px + env(safe-area-inset-top, 0px))',
-        pb: 7, // Account for BottomNavigation (~56px)
+        // Clear the fixed BottomNavigation: 56px plus the home-indicator inset
+        // it pads itself with on iPhone, and a little breathing room.
+        pb: 'calc(56px + env(safe-area-inset-bottom, 0px) + 16px)',
         minHeight: '100vh',
         backgroundColor: 'background.default'
       }}>
