@@ -194,8 +194,10 @@ const Wheel = ({
                 fontSize: d === 0 ? 24 : d === 1 ? 18 : 15,
                 fontWeight: d === 0 ? 700 : 500,
                 lineHeight: 1,
-                opacity: d === 0 ? (hasValue && !onGrid ? 0 : 1) : d === 1 ? 0.75 : d === 2 ? 0.5 : 0.3,
-                color: chosen ? CY.text : d === 0 ? CY.muted : CY.text,
+                // Unselected rows are muted grey so the selected value stands out;
+                // the nearest ones stay at readable contrast.
+                opacity: d === 0 ? (hasValue && !onGrid ? 0 : 1) : d === 1 ? 1 : d === 2 ? 0.55 : 0.3,
+                color: chosen ? CY.text : CY.muted,
                 ...numSx,
               }}
             >

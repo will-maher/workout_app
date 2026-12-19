@@ -895,7 +895,13 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
     ? plannedList.findIndex((p) => p.planned.exercise === selectedExerciseInfo.name)
     : -1;
   const currentPlanned = currentPlannedIndex >= 0 ? plannedList[currentPlannedIndex].planned : null;
-  const exerciseColour = selectedExerciseInfo ? bodyPartColour(selectedExerciseInfo.muscle_group) : CY.yellow;
+  // An exercise whose planned sets are all done turns grey, on its tile and
+  // on the exercise bar.
+  const currentPlannedSets = currentPlanned ? (parseInt(currentPlanned.sets, 10) || 0) : 0;
+  const currentComplete = currentPlannedSets > 0 && currentExerciseSets.length >= currentPlannedSets;
+  const exerciseColour = !selectedExerciseInfo
+    ? CY.yellow
+    : currentComplete ? CY.muted : bodyPartColour(selectedExerciseInfo.muscle_group);
 
   const toNum = (v) => {
     const n = parseFloat(v);
@@ -1137,9 +1143,11 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
                     .filter((ex) => !plannedList.some((p) => p.planned.exercise === ex.name))
                     .map((ex) => ({ key: `t-${ex.id}`, data: ex, planned: null, superset: false, name: ex.name })),
                 ].map((tile) => {
-                  const colour = bodyPartColour(tile.data?.muscle_group);
                   const target = tile.planned ? (parseInt(tile.planned.sets, 10) || 0) : 0;
                   const done = completedByExercise[tile.name] || 0;
+                  const complete = target > 0 && done >= target;
+                  const colour = complete ? CY.raised : bodyPartColour(tile.data?.muscle_group);
+                  const ink = complete ? CY.muted : CY.ink;
                   const current = tile.data && tile.data.id === selectedExercise;
                   return (
                     <CyButton
@@ -1151,7 +1159,7 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
                       sx={{
                         position: 'relative', height: 88, p: 1, pb: 1.25,
                         display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'space-between',
-                        backgroundColor: colour, color: CY.ink,
+                        backgroundColor: colour, color: ink,
                         clipPath: clipTopRight(14),
                         boxShadow: current ? `inset 0 0 0 3px ${CY.text}` : 'none',
                         '&::after': current ? {
@@ -1170,8 +1178,8 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
                       <Box sx={{ fontSize: 15, fontWeight: 700, lineHeight: 1.15, textTransform: 'uppercase', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                         {tile.name}
                       </Box>
-                      <Box sx={{ position: 'absolute', left: 8, right: 8, bottom: 6, height: 3, backgroundColor: 'rgba(10,10,10,0.22)' }}>
-                        <Box sx={{ height: '100%', width: `${target ? Math.min(100, (done / target) * 100) : (done ? 100 : 0)}%`, backgroundColor: CY.ink }} />
+                      <Box sx={{ position: 'absolute', left: 8, right: 8, bottom: 6, height: 3, backgroundColor: complete ? CY.border : 'rgba(10,10,10,0.22)' }}>
+                        <Box sx={{ height: '100%', width: `${target ? Math.min(100, (done / target) * 100) : (done ? 100 : 0)}%`, backgroundColor: ink }} />
                       </Box>
                     </CyButton>
                   );
