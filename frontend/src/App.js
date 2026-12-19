@@ -301,17 +301,36 @@ function App() {
           bottom: 0, 
           left: 0, 
           right: 0, 
-          zIndex: 1100
+          zIndex: 1100,
+          borderRadius: 0,
+          backgroundColor: '#0F0F0F',
         }} 
         elevation={0}
       >
         <BottomNavigation
           value={value}
           onChange={handleNavigationChange}
+          showLabels
           sx={{
             height: 56,
             pb: 'env(safe-area-inset-bottom)',
             boxSizing: 'content-box',
+            backgroundColor: '#0F0F0F',
+            borderTop: '1px solid #262626',
+            boxShadow: 'none',
+            '& .MuiBottomNavigationAction-root': {
+              color: '#8F8F94',
+              fontFamily: '"Chakra Petch", "Inter", sans-serif',
+              '&.Mui-selected': { color: '#FCEE0A' },
+            },
+            '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': {
+              fontFamily: 'inherit',
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: '0.14em',
+              textTransform: 'uppercase',
+              mt: '2px',
+            },
           }}
         >
           <BottomNavigationAction

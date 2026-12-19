@@ -3,29 +3,27 @@ import {
   Box,
   Typography,
   Button,
-  IconButton,
-  CircularProgress,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogActions,
   useMediaQuery,
-  Chip,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import {
-  Add as AddIcon,
-  Delete as DeleteIcon,
-  ExpandMore as ExpandMoreIcon,
-} from '@mui/icons-material';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
-import { format, subMonths, differenceInCalendarDays, parseISO } from 'date-fns';
+import { useNavigate } from 'react-router-dom';
+import { format, differenceInCalendarDays, parseISO } from 'date-fns';
 import axios from 'axios';
-import { API_BASE_URL, MOBILITY_PINK } from '../App';
+import { API_BASE_URL } from '../App';
 import ScrollablePicker from './ScrollablePicker';
 import { migratePlan, groupExercises, describeTarget } from '../lib/plan';
-import { Panel, PanelLabel, TEAL, hideScrollbarSx, dialogPaperProps } from './ui';
+import { bodyPartColour } from '../lib/bodyParts';
+import { dialogPaperProps } from './ui';
+import {
+  CY, Bar, Count, CyButton, RollOut, Surface, Chevron,
+  clipTopRight, clipTopRightBottomLeft, labelSx, numSx,
+} from './add/cyber';
+import Wheel from './add/Wheel';
+import { StrengthCurve, RestTimer, GoalRow } from './add/Panels';
 
 // Format a hold duration for display, e.g. 45 -> "45s", 90 -> "1:30".
 const formatDuration = (secs) => {
@@ -36,123 +34,12 @@ const formatDuration = (secs) => {
   return s === 0 ? `${m}m` : `${m}:${String(s).padStart(2, '0')}`;
 };
 
-const REST_PRESETS = [0, 60, 90, 120, 180];
-const formatClock = (secs) => `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-
-// Rest timer. Idle, it is a row of presets; running, the same panel becomes
-// the countdown, so it takes no extra room on the screen.
-const RestTimer = ({ rest, seconds, onSeconds, onAdjust, onSkip }) => {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (!rest) return undefined;
-    const id = setInterval(() => tick((n) => n + 1), 250);
-    return () => clearInterval(id);
-  }, [rest]);
-
-  const smallBtn = {
-    minWidth: 0, height: 30, px: 1.25, borderRadius: 2, fontSize: 11.5, fontWeight: 700, textTransform: 'none',
-    color: 'rgba(255,255,255,0.72)', border: '1px solid rgba(255,255,255,0.1)',
-  };
-
-  if (rest) {
-    const remaining = Math.max(0, Math.ceil((rest.endsAt - Date.now()) / 1000));
-    const pct = rest.total > 0 ? Math.min(100, (remaining / rest.total) * 100) : 0;
-    return (
-      <Panel sx={{ borderColor: `${TEAL}55` }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 700, fontSize: 10, letterSpacing: '0.11em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.42)' }}>
-              Rest
-            </Typography>
-            <Typography aria-live="off" sx={{ fontSize: 26, fontWeight: 700, lineHeight: 1.1, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', color: TEAL }}>
-              {formatClock(remaining)}
-            </Typography>
-          </Box>
-          <Button onClick={() => onAdjust(-15)} sx={smallBtn} aria-label="15 seconds less">−15</Button>
-          <Button onClick={() => onAdjust(15)} sx={smallBtn} aria-label="15 seconds more">+15</Button>
-          <Button onClick={onSkip} sx={{ ...smallBtn, color: TEAL, borderColor: `${TEAL}55` }}>Skip</Button>
-        </Box>
-        <Box sx={{ mt: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
-          <Box sx={{ height: '100%', width: `${pct}%`, borderRadius: 2, backgroundColor: TEAL, transition: 'width .25s linear' }} />
-        </Box>
-      </Panel>
-    );
-  }
-
-  return (
-    <Panel sx={{ py: 1 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Typography sx={{ fontWeight: 700, fontSize: 10, letterSpacing: '0.11em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.42)', flexShrink: 0 }}>
-          Rest timer
-        </Typography>
-        <Box sx={{ flex: 1, display: 'flex', p: '2px', borderRadius: 1.5, backgroundColor: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
-          {REST_PRESETS.map((s) => {
-            const on = seconds === s;
-            return (
-              <Box
-                key={s}
-                role="button"
-                aria-pressed={on}
-                onClick={() => onSeconds(s)}
-                sx={{
-                  flex: 1, textAlign: 'center', py: 0.5, borderRadius: 1, cursor: 'pointer', userSelect: 'none',
-                  fontSize: 11, fontWeight: 700, fontVariantNumeric: 'tabular-nums',
-                  color: on ? '#06140F' : 'rgba(255,255,255,0.5)',
-                  backgroundColor: on ? TEAL : 'transparent',
-                  transition: 'background-color .18s ease, color .18s ease',
-                }}
-              >
-                {s === 0 ? 'Off' : formatClock(s)}
-              </Box>
-            );
-          })}
-        </Box>
-      </Box>
-    </Panel>
-  );
-};
-
-// Compact completion ring for the planned-workout progress.
-const ProgressRing = ({ value, total, accent, size = 40 }) => {
-  const pct = total > 0 ? Math.min(1, value / total) : 0;
-  const r = (size - 5) / 2;
-  const circ = 2 * Math.PI * r;
-  return (
-    <Box sx={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)', display: 'block' }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="3" />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={accent}
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray={circ}
-          strokeDashoffset={circ * (1 - pct)}
-          style={{ transition: 'stroke-dashoffset .55s cubic-bezier(.4,0,.2,1)' }}
-        />
-      </svg>
-      <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
-        <Typography sx={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
-          {value}
-        </Typography>
-      </Box>
-    </Box>
-  );
-};
-
 // ── Scroll wheels ───────────────────────────────────────────────────────────
 const WEIGHT_STEPS = [2.5, 1];
 const DEFAULT_WEIGHT_STEP = 2.5;
 const WEIGHT_MAX = 300;
 const REPS_MIN = 1;
 const REPS_MAX = 30;
-const WHEEL_ITEM_H = 34;
-const WHEEL_LABEL_H = 22;
-const WHEEL_VISIBLE = 5;
-const WHEEL_PAD = ((WHEEL_VISIBLE - 1) / 2) * WHEEL_ITEM_H;
 
 // Snap a weight onto a given increment, so switching steps keeps the wheel and
 // the typed value in agreement (97.5 -> 98 at 1kg, 98 -> 97.5 at 2.5kg).
@@ -166,323 +53,6 @@ const repsAtWeight = (w, oneRm) => {
   if (!oneRm || oneRm <= 0 || !w || w <= 0) return null;
   return (1.0278 - w / oneRm) / 0.0278;
 };
-
-// iOS-timer-style scroll wheel. Native scroll + snap points keeps the momentum
-// physics and accessibility of a real scroller rather than emulating drag.
-const NumberWheel = ({
-  value,
-  onChange,
-  accent,
-  parkAt = 0,
-  min = 0,
-  max,
-  step,
-  format = String,
-}) => {
-  const ref = useRef(null);
-  const scrolling = useRef(false);
-  const endTimer = useRef(null);
-  const frame = useRef(null);
-  const programmatic = useRef(false);
-  const progTimer = useRef(null);
-  const progTarget = useRef(0);
-  const settled = useRef(false); // first positioning jumps instantly
-
-  const options = useMemo(
-    () => Array.from(
-      { length: Math.round((max - min) / step) + 1 },
-      (_, i) => Math.round((min + i * step) * 10) / 10
-    ),
-    [min, max, step]
-  );
-
-  // Changing increment remaps every index, so reposition instantly rather than
-  // animating across hundreds of rows.
-  useEffect(() => { settled.current = false; }, [step, min, max]);
-
-  const clampIndex = (i) => Math.max(0, Math.min(options.length - 1, i));
-
-  const numericValue = parseFloat(value);
-  const hasValue = Number.isFinite(numericValue) && numericValue >= min;
-  const rawIndex = (numericValue - min) / step;
-  // Only claim a row when the value actually sits on this increment. A weight
-  // typed by hand or pulled from history (say 97.5 while on 1 kg steps) has no
-  // matching row, and highlighting the nearest one would misreport it.
-  const onGrid = hasValue && Math.abs(rawIndex - Math.round(rawIndex)) < 1e-6;
-  const activeIndex = onGrid ? clampIndex(Math.round(rawIndex)) : -1;
-  // With nothing chosen yet, park on the suggested value so the first scroll
-  // starts somewhere useful. Visual only — nothing is set until the user
-  // actually moves it.
-  const restIndex = hasValue
-    ? clampIndex(Math.round(rawIndex))
-    : (parkAt > min ? clampIndex(Math.round((parkAt - min) / step)) : 0);
-
-  // Follow the value when it is changed from outside the wheel (typing, a
-  // suggestion tap, prefill from history) — but never while the user scrolls.
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || scrolling.current) return;
-    const target = restIndex * WHEEL_ITEM_H;
-    if (Math.abs(el.scrollTop - target) > 1) {
-      // Moving the wheel ourselves must never commit a value — otherwise
-      // parking on a suggestion would silently fill in a weight the user
-      // never chose, which could then be logged by accident. The guard is
-      // released on arrival (a long smooth scroll outlasts any fixed timer),
-      // with a timeout only as a backstop.
-      programmatic.current = true;
-      progTarget.current = target;
-      clearTimeout(progTimer.current);
-      el.scrollTo({ top: target, behavior: settled.current ? 'smooth' : 'auto' });
-      settled.current = true;
-      progTimer.current = setTimeout(() => { programmatic.current = false; }, 1200);
-    }
-  }, [restIndex]);
-
-  const handleScroll = () => {
-    if (programmatic.current) {
-      const el = ref.current;
-      if (el && Math.abs(el.scrollTop - progTarget.current) <= 1) {
-        programmatic.current = false;
-        clearTimeout(progTimer.current);
-      }
-      return;
-    }
-    scrolling.current = true;
-    clearTimeout(endTimer.current);
-    endTimer.current = setTimeout(() => { scrolling.current = false; }, 140);
-
-    if (frame.current) cancelAnimationFrame(frame.current);
-    frame.current = requestAnimationFrame(() => {
-      const el = ref.current;
-      if (!el) return;
-      const idx = clampIndex(Math.round(el.scrollTop / WHEEL_ITEM_H));
-      const next = options[idx];
-      if (parseFloat(value) !== next) {
-        try { navigator.vibrate?.(4); } catch {}
-        onChange(next);
-      }
-    });
-  };
-
-  useEffect(() => () => {
-    clearTimeout(endTimer.current);
-    clearTimeout(progTimer.current);
-    if (frame.current) cancelAnimationFrame(frame.current);
-  }, []);
-
-  return (
-    <Box sx={{ position: 'relative', height: WHEEL_ITEM_H * WHEEL_VISIBLE }}>
-      {/* selection band */}
-      <Box
-        sx={{
-          position: 'absolute', left: 0, right: 0, top: '50%', height: WHEEL_ITEM_H,
-          transform: 'translateY(-50%)', borderRadius: 1.5, pointerEvents: 'none',
-          border: '1px solid',
-          // Neutral until a weight is actually chosen, so a parked value never
-          // reads as a selection the user made.
-          borderColor: activeIndex >= 0 ? `${accent}44` : 'rgba(255,255,255,0.1)',
-          backgroundColor: activeIndex >= 0 ? `${accent}12` : 'rgba(255,255,255,0.03)',
-          transition: 'border-color .2s ease, background-color .2s ease',
-        }}
-      />
-      <Box
-        ref={ref}
-        onScroll={handleScroll}
-        sx={{
-          height: '100%',
-          overflowY: 'auto',
-          scrollSnapType: 'y mandatory',
-          WebkitOverflowScrolling: 'touch',
-          overscrollBehavior: 'contain',
-          py: `${WHEEL_PAD}px`,
-          maskImage: 'linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%)',
-          ...hideScrollbarSx,
-        }}
-      >
-        {options.map((opt, i) => {
-          const active = i === activeIndex;
-          return (
-            <Box
-              key={opt}
-              sx={{
-                height: WHEEL_ITEM_H,
-                scrollSnapAlign: 'center',
-                display: 'grid',
-                placeItems: 'center',
-                fontSize: active ? 19 : 15,
-                fontWeight: active ? 700 : 500,
-                fontVariantNumeric: 'tabular-nums',
-                letterSpacing: '-0.02em',
-                color: active ? 'text.primary' : 'rgba(255,255,255,0.34)',
-                transition: 'font-size .12s ease, color .12s ease',
-              }}
-            >
-              {format(opt)}
-            </Box>
-          );
-        })}
-      </Box>
-    </Box>
-  );
-};
-
-// Big borderless numeric field used for the weight / reps readout. The unit
-// sits in a fixed-width gutter so both halves stay optically balanced
-// regardless of how wide the unit label is.
-const MetricInput = ({ value, onChange, placeholder, accent, suffix, size = 36 }) => (
-  <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 0.5 }}>
-    <Box
-      component="input"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      type="number"
-      inputMode="decimal"
-      sx={{
-        width: '100%',
-        maxWidth: 104,
-        textAlign: 'right',
-        background: 'transparent',
-        border: 'none',
-        outline: 'none',
-        p: 0,
-        m: 0,
-        color: value ? 'text.primary' : 'rgba(255,255,255,0.16)',
-        fontSize: size,
-        fontWeight: 700,
-        lineHeight: 1.05,
-        letterSpacing: '-0.035em',
-        fontVariantNumeric: 'tabular-nums',
-        fontFamily: 'inherit',
-        caretColor: accent,
-        '&::-webkit-outer-spin-button, &::-webkit-inner-spin-button': { WebkitAppearance: 'none', margin: 0 },
-        MozAppearance: 'textfield',
-        '&::placeholder': { color: 'rgba(255,255,255,0.16)' },
-      }}
-    />
-    <Typography
-      sx={{
-        width: 32,
-        flexShrink: 0,
-        fontSize: 12,
-        fontWeight: 600,
-        letterSpacing: '0.01em',
-        color: 'rgba(255,255,255,0.32)',
-      }}
-    >
-      {suffix}
-    </Typography>
-  </Box>
-);
-
-const StrengthCurveChart = React.memo(({ historicalSets, currentSets }) => {
-  const data = useMemo(() => {
-    const monthMap = { Jan:'01',Feb:'02',Mar:'03',Apr:'04',May:'05',Jun:'06',
-                       Jul:'07',Aug:'08',Sep:'09',Oct:'10',Nov:'11',Dec:'12' };
-    const parseDateKey = (df) => {
-      if (!df) return null;
-      const m = df.match(/(\d{2})\s+(\w{3})\s+(\d{2})/);
-      return m ? `20${m[3]}-${monthMap[m[2]]}-${m[1]}` : null;
-    };
-    const sixAgo = format(subMonths(new Date(), 6), 'yyyy-MM-dd');
-
-    const byReps = {};
-    historicalSets.forEach(s => {
-      const d = parseDateKey(s.date_formatted);
-      if (!d || d < sixAgo) return;
-      const r = parseInt(s.reps, 10);
-      const w = parseFloat(s.weight);
-      if (r >= 1 && r <= 30 && w > 0) {
-        if (!byReps[r]) byReps[r] = [];
-        byReps[r].push(w);
-      }
-    });
-
-    const rKeys = Object.keys(byReps).map(Number).sort((a, b) => a - b);
-    const ribbonPts = rKeys.map(r => {
-      const sorted = [...byReps[r]].sort((a, b) => a - b);
-      const n = sorted.length;
-      const median = n % 2 === 0 ? (sorted[n/2-1] + sorted[n/2]) / 2 : sorted[Math.floor(n/2)];
-      return { r, min: sorted[0], max: sorted[n-1], median };
-    });
-
-    const curPts = (currentSets || []).map(s => ({
-      r: parseInt(s.reps, 10),
-      w: parseFloat(s.weight),
-    })).filter(p => p.r >= 1 && p.r <= 30 && p.w > 0);
-
-    if (ribbonPts.length === 0 && curPts.length === 0) return null;
-
-    const allW = [...ribbonPts.flatMap(p => [p.min, p.max]), ...curPts.map(p => p.w)];
-    const allR = [...rKeys, ...curPts.map(p => p.r)];
-
-    return {
-      ribbonPts,
-      curPts,
-      xMin: Math.max(1, Math.min(...allR) - 1),
-      xMax: Math.min(30, Math.max(...allR) + 2),
-      yMin: Math.floor(Math.min(...allW) * 0.90),
-      yMax: Math.ceil(Math.max(...allW) * 1.06),
-    };
-  }, [historicalSets, currentSets]);
-
-  if (!data) return null;
-
-  const { ribbonPts, curPts, xMin, xMax, yMin, yMax } = data;
-  const W = 300, H = 130, PL = 34, PR = 8, PT = 6, PB = 22;
-  const iW = W - PL - PR, iH = H - PT - PB;
-  const xS = r => PL + ((r - xMin) / (xMax - xMin)) * iW;
-  const yS = w => PT + (1 - (w - yMin) / (yMax - yMin)) * iH;
-
-  const topEdge = ribbonPts.map(p => `${xS(p.r).toFixed(1)},${yS(p.max).toFixed(1)}`).join(' ');
-  const botEdge = [...ribbonPts].reverse().map(p => `${xS(p.r).toFixed(1)},${yS(p.min).toFixed(1)}`).join(' ');
-  const ribbonPoly = ribbonPts.length >= 2 ? `${topEdge} ${botEdge}` : null;
-  const medianD = ribbonPts.map((p, i) => `${i===0?'M':'L'}${xS(p.r).toFixed(1)},${yS(p.median).toFixed(1)}`).join(' ');
-
-  const spread = yMax - yMin;
-  const tStep = spread <= 20 ? 5 : spread <= 60 ? 10 : spread <= 120 ? 20 : 50;
-  const yTicks = [];
-  for (let w = Math.ceil(yMin/tStep)*tStep; w <= yMax; w += tStep) yTicks.push(w);
-
-  const xSpan = xMax - xMin;
-  const xStep = xSpan <= 6 ? 1 : xSpan <= 14 ? 2 : 5;
-  const xTicks = [];
-  for (let r = Math.ceil(xMin/xStep)*xStep; r <= xMax; r += xStep) xTicks.push(r);
-
-  const teal = '#00d4aa';
-
-  return (
-    <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display: 'block', overflow: 'visible' }}>
-      {yTicks.map(w => (
-        <line key={w} x1={PL} x2={W-PR} y1={yS(w)} y2={yS(w)} stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
-      ))}
-      {ribbonPoly && <polygon points={ribbonPoly} fill={`${teal}28`} />}
-      {ribbonPts.length >= 2 && <>
-        <polyline points={ribbonPts.map(p=>`${xS(p.r).toFixed(1)},${yS(p.max).toFixed(1)}`).join(' ')} fill="none" stroke={`${teal}55`} strokeWidth="1" strokeDasharray="3 2" />
-        <polyline points={ribbonPts.map(p=>`${xS(p.r).toFixed(1)},${yS(p.min).toFixed(1)}`).join(' ')} fill="none" stroke={`${teal}55`} strokeWidth="1" strokeDasharray="3 2" />
-        <path d={medianD} fill="none" stroke={teal} strokeWidth="2" strokeLinejoin="round" />
-      </>}
-      {ribbonPts.map(p => <circle key={p.r} cx={xS(p.r)} cy={yS(p.median)} r="2.5" fill={teal} />)}
-      {curPts.map((p, i) => (
-        <g key={i}>
-          <circle cx={xS(p.r)} cy={yS(p.w)} r="6" fill={teal} opacity="0.18" />
-          <circle cx={xS(p.r)} cy={yS(p.w)} r="3.5" fill={teal} stroke="#0a0a0a" strokeWidth="1.5" />
-        </g>
-      ))}
-      <line x1={PL} x2={PL} y1={PT} y2={PT+iH} stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
-      <line x1={PL} x2={W-PR} y1={PT+iH} y2={PT+iH} stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
-      {yTicks.map(w => (
-        <text key={w} x={PL-4} y={yS(w)+3} textAnchor="end" fontSize="8.5" fill="rgba(255,255,255,0.35)">{w}</text>
-      ))}
-      {xTicks.map(r => (
-        <text key={r} x={xS(r)} y={H-5} textAnchor="middle" fontSize="8.5" fill="rgba(255,255,255,0.35)">{r}</text>
-      ))}
-      <text x={W-PR+3} y={H-5} textAnchor="start" fontSize="7.5" fill="rgba(255,255,255,0.22)">reps</text>
-      <text x={PL-4} y={PT-1} textAnchor="end" fontSize="7.5" fill="rgba(255,255,255,0.22)">kg</text>
-    </svg>
-  );
-});
 
 const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
   const setMessage = onStatusMessage ?? (() => {});
@@ -513,12 +83,16 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
   const [selectedPlannedWorkout, setSelectedPlannedWorkout] = useState('');
   const [isInitializing, setIsInitializing] = useState(true);
   const [recentExerciseIds, setRecentExerciseIds] = useState([]);
-  const [showPlannedExercises, setShowPlannedExercises] = useState(() => {
-    try {
-      const v = localStorage.getItem('planned_exercises_expanded');
-      return v === null ? true : v === 'true';
-    } catch { return true; }
-  });
+  // Which roll-out is open: the day list or the exercise grid (never both).
+  const [openPanel, setOpenPanel] = useState(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [exerciseBarEl, setExerciseBarEl] = useState(null);
+  // Exercise whose recentSets are currently loaded, and an exercise chosen
+  // from the grid that is waiting for that data to fill its target.
+  const [recentFor, setRecentFor] = useState('');
+  const pendingTargetFor = useRef(null);
+  const navigate = useNavigate();
   const [weightStep, setWeightStep] = useState(() => {
     try {
       const v = parseFloat(localStorage.getItem('weight_step'));
@@ -526,7 +100,6 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
     } catch { return DEFAULT_WEIGHT_STEP; }
   });
   const [saveConfirmOpen, setSaveConfirmOpen] = useState(false);
-  const [oneRmRanges, setOneRmRanges] = useState({});
   const [goals, setGoals] = useState([]);
   const [temporaryExercises, setTemporaryExercises] = useState([]);
   const theme = useTheme();
@@ -556,11 +129,6 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
   // Clear it when leaving the tab so the button doesn't linger on other pages.
   useEffect(() => () => { onHeaderAction?.(null); }, [onHeaderAction]);
 
-  // Remember whether the planned exercise list is collapsed between visits.
-  useEffect(() => {
-    try { localStorage.setItem('planned_exercises_expanded', String(showPlannedExercises)); } catch {}
-  }, [showPlannedExercises]);
-
   const changeWeightStep = (next) => {
     if (next === weightStep) return;
     setWeightStep(next);
@@ -573,8 +141,6 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
     }
     haptic();
   };
-
-  const inputSurface = 'rgba(255,255,255,0.03)';
 
   // Calculate weight for given reps using Brzycki formula (reversed)
   const calculateWeightForReps = (targetReps, oneRepMax) => {
@@ -684,11 +250,6 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
     return Math.round(weight / 2.5) * 2.5;
   };
 
-  // Plans are a named, ordered list of workouts now (see lib/plan.js), not a
-  // map keyed by day of week.
-  const getPlannedWorkoutOptions = () =>
-    (userPlan?.workouts || []).map((w) => ({ id: w.id, name: w.name }));
-
   // A saved selection can be stale: it used to be a day name, and workout ids
   // disappear when a workout is deleted. Fall back to the first workout.
   useEffect(() => {
@@ -703,7 +264,6 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
     [userPlan, selectedPlannedWorkout]
   );
 
-  const getSelectedWorkoutExercises = () => selectedWorkout?.exercises || [];
 
   const plannedWorkoutStats = useMemo(() => {
     const plannedExercises = selectedWorkout?.exercises || [];
@@ -877,6 +437,7 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
       console.error('Error fetching recent data:', error);
       setRecentSets([]);
     } finally {
+      setRecentFor(selectedExercise);
       setLoadingData(false);
     }
   }, [selectedExercise]);
@@ -911,9 +472,6 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
   const isMobility = selectedExerciseInfo?.category === 'mobility';
   const trackingType = selectedExerciseInfo?.tracking_type
     || (isMobility ? 'duration' : 'weight_reps');
-
-  // The whole composer re-tints for mobility so the mode is unmistakable.
-  const accent = isMobility ? MOBILITY_PINK : TEAL;
 
   // Sets logged so far per exercise name — drives the per-exercise set pips
   // in the planned list.
@@ -961,12 +519,6 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
     };
   }, [weight, estimatedOneRepMax]);
 
-  const applySuggestion = () => {
-    if (!suggestedWeight) return;
-    setWeight(String(suggestedWeight));
-    setReps(String(previewReps));
-    haptic();
-  };
 
   useEffect(() => {
     if (!selectedExercise) return;
@@ -1324,867 +876,653 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
     };
   }, [recentSets]);
 
-  // Fetch 6-month 1RM range per exercise when sets change
-  useEffect(() => {
-    if (sets.length === 0) {
-      setOneRmRanges({});
-      return;
-    }
-    const uniqueExerciseIds = [...new Set(sets.map((s) => s.exercise_id))];
-    const sixMonthsAgo = format(subMonths(new Date(), 6), 'yyyy-MM-dd');
-    const fetchRanges = async () => {
-      const ranges = {};
-      await Promise.all(
-        uniqueExerciseIds.map(async (exerciseId) => {
-          try {
-            const res = await axios.get(`${API_BASE_URL}/api/stats/performance/sets?exercise_id=${exerciseId}`);
-            const allSets = Array.isArray(res.data) ? res.data : [];
-            const filtered = allSets.filter((row) => row.date && row.date >= sixMonthsAgo);
-            const oneRMs = filtered.map((row) => calc1RM(row.weight, row.reps)).filter((v) => v > 0);
-            if (oneRMs.length > 0) {
-              ranges[exerciseId] = {
-                min: Math.min(...oneRMs),
-                max: Math.max(...oneRMs),
-              };
-            }
-          } catch (err) {
-            console.error('Error fetching 1RM range for exercise', exerciseId, err);
-          }
-        })
-      );
-      setOneRmRanges(ranges);
-    };
-    fetchRanges();
-  }, [sets]);
+  // ── Derived view data for the redesigned page ─────────────────────────────
+  const hasPlan = (userPlan?.workouts?.length || 0) > 0;
+  const exerciseByName = useMemo(() => new Map(exercises.map((ex) => [ex.name, ex])), [exercises]);
 
-  const nudgeSx = {
-    flex: 1,
-    minWidth: 0,
-    height: 32,
-    borderRadius: 2,
-    fontSize: 12,
-    fontWeight: 700,
-    color: 'rgba(255,255,255,0.72)',
-    border: '1px solid rgba(255,255,255,0.09)',
-    backgroundColor: 'rgba(255,255,255,0.02)',
-    fontVariantNumeric: 'tabular-nums',
-    '&:hover': { borderColor: accent, backgroundColor: 'rgba(255,255,255,0.05)' },
-    '&:active': { transform: 'scale(0.94)' },
-    transition: 'all .15s cubic-bezier(.4,0,.2,1)',
+  // Planned exercises in order, with what each one needs for its tile.
+  const plannedList = useMemo(() => {
+    const out = [];
+    groupExercises(selectedWorkout?.exercises || []).forEach((group) => {
+      group.items.forEach(({ exercise }) => {
+        out.push({ planned: exercise, data: exerciseByName.get(exercise.exercise) || null, superset: group.items.length > 1 });
+      });
+    });
+    return out;
+  }, [selectedWorkout, exerciseByName]);
+
+  const currentPlannedIndex = selectedExerciseInfo
+    ? plannedList.findIndex((p) => p.planned.exercise === selectedExerciseInfo.name)
+    : -1;
+  const currentPlanned = currentPlannedIndex >= 0 ? plannedList[currentPlannedIndex].planned : null;
+  const exerciseColour = selectedExerciseInfo ? bodyPartColour(selectedExerciseInfo.muscle_group) : CY.yellow;
+
+  const toNum = (v) => {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const fmtW = (v) => {
+    const n = toNum(v);
+    return n == null ? '—' : formatWeight(n);
   };
 
-  // Strength logs with a solid teal action; mobility stays outline-only in pink.
-  const primaryActionSx = isMobility
-    ? {
-        mt: 1.5,
-        height: 44,
-        borderRadius: 2.5,
-        fontWeight: 800,
-        fontSize: 14,
-        letterSpacing: '0.01em',
-        textTransform: 'none',
-        color: accent,
-        border: '1.5px solid',
-        borderColor: accent,
-        backgroundColor: `${accent}0d`,
-        '&:hover': { backgroundColor: `${accent}1f`, borderColor: accent },
-        '&:active': { transform: 'scale(0.985)' },
-        transition: 'transform .12s ease, background-color .2s ease',
-      }
-    : {
-        mt: 1.5,
-        height: 44,
-        borderRadius: 2.5,
-        fontWeight: 800,
-        fontSize: 14,
-        letterSpacing: '0.01em',
-        textTransform: 'none',
-        color: '#06140F',
-        background: `linear-gradient(135deg, ${accent} 0%, ${accent}c8 100%)`,
-        boxShadow: `0 4px 14px -8px ${accent}`,
-        '&:hover': { background: `linear-gradient(135deg, ${accent} 0%, ${accent} 100%)`, boxShadow: `0 6px 18px -8px ${accent}` },
-        '&:active': { transform: 'scale(0.985)' },
-        transition: 'transform .12s ease, box-shadow .2s ease',
-      };
+  // Most recent set: today's last one for this exercise, else the final set
+  // of the latest logged workout (recent-sets is newest date first).
+  const lastSet = useMemo(() => {
+    if (currentExerciseSets.length) return currentExerciseSets[currentExerciseSets.length - 1];
+    if (!recentSets.length) return null;
+    const latest = recentSets[0].date_formatted;
+    const sameDay = recentSets.filter((s) => s.date_formatted === latest);
+    return sameDay[sameDay.length - 1];
+  }, [currentExerciseSets, recentSets]);
 
-  const plannedOptions = getPlannedWorkoutOptions();
-  const hasPlan = (userPlan?.workouts?.length || 0) > 0;
+  const fillRollers = (w, r) => {
+    const wn = toNum(w);
+    const rn = parseInt(r, 10);
+    if (wn != null && wn > 0) setWeight(formatWeight(wn));
+    if (rn > 0) { setReps(String(rn)); setSliderReps(rn); }
+    haptic();
+  };
+
+  // Choosing a tile: same as tapping a planned row before (target reps and
+  // hold carried over), and its target weight is filled once data arrives.
+  const chooseExercise = (data, planned) => {
+    setOpenPanel(null);
+    if (!data) return;
+    const t = planned?.targetReps ? parseInt(planned.targetReps, 10) : null;
+    if (planned?.targetSeconds) setDuration(String(planned.targetSeconds));
+    if (selectedExercise === data.id) {
+      if (t) { setReps(String(t)); setSliderReps(t); }
+      if (suggestedWeight > 0 && !isMobility) setWeight(formatWeight(snapToStep(calculateWeightForReps(t || previewReps, estimatedOneRepMax), weightStep)));
+    } else {
+      pendingRepsRef.current = t;
+      pendingTargetFor.current = data.id;
+      setSelectedExercise(data.id);
+    }
+    haptic();
+  };
+
+  useEffect(() => {
+    if (pendingTargetFor.current == null || pendingTargetFor.current !== selectedExercise) return;
+    if (loadingData || recentFor !== selectedExercise) return;
+    pendingTargetFor.current = null;
+    if (!isMobility && suggestedWeight > 0) {
+      setWeight(formatWeight(suggestedWeight));
+      setReps(String(previewReps));
+    }
+  }, [loadingData, recentFor, selectedExercise, suggestedWeight, previewReps, isMobility]);
+
+  const togglePanel = (name) => {
+    haptic();
+    setOpenPanel((p) => (p === name ? null : name));
+  };
+
+  const formatSet = (s) => (s.duration_seconds != null
+    ? formatDuration(s.duration_seconds)
+    : (s.weight == null && s.reps == null) ? 'DONE' : `${fmtW(s.weight)} × ${s.reps}`);
+
+  const goalTarget = activeGoal ? roundToNearest2_5(activeGoal.expected_one_rm * (1.0278 - 0.0278 * 5)) : null;
+  const selW = toNum(weight);
+  const selR = parseInt(reps, 10);
+  const selectionE1rm = selW > 0 && selR > 0 ? calc1RM(selW, selR) : 0;
+
+  const chipSx = {
+    flex: 1, minWidth: 0, height: 42, px: 1, gap: 0.75,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: CY.raised, border: `1px solid ${CY.border}`,
+    fontSize: 13, fontWeight: 600, letterSpacing: '0.04em', color: CY.text, whiteSpace: 'nowrap',
+    '&.Mui-disabled': { opacity: 0.5 },
+  };
+  const chipLabel = { fontSize: 10.5, letterSpacing: '0.14em', color: CY.muted, fontWeight: 600 };
+
+  const stepToggle = (
+    <Box role="group" aria-label="Weight increment" sx={{ display: 'flex', border: `1px solid ${CY.border}` }}>
+      {WEIGHT_STEPS.map((s) => {
+        const on = weightStep === s;
+        return (
+          <CyButton
+            key={s}
+            aria-pressed={on}
+            aria-label={`${s} kg increments`}
+            onClick={() => changeWeightStep(s)}
+            sx={{
+              minWidth: 32, height: 26, justifyContent: 'center', fontSize: 12, fontWeight: 700, ...numSx,
+              color: on ? CY.ink : CY.muted, backgroundColor: on ? CY.yellow : 'transparent',
+              // Visible box is small; the hit area is padded out to 44px.
+              position: 'relative', '&::after': { content: '""', position: 'absolute', inset: '-9px 0' },
+            }}
+          >
+            {s}
+          </CyButton>
+        );
+      })}
+    </Box>
+  );
+
+  const wheelPanelSx = { backgroundColor: CY.surface, border: `1px solid ${CY.border}`, minWidth: 0 };
+  const wheelHeadSx = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 36, px: 1.25, borderBottom: `1px solid ${CY.divider}` };
 
   return (
-    <LocalizationProvider dateAdapter={AdapterDateFns}>
-      <Box sx={{ maxWidth: 540, mx: 'auto', pt: 1.5, pb: 2, px: { xs: 1.5, sm: 0 } }}>
-        {isInitializing ? (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
-            {[76, 120, 300].map((h, i) => (
-              <Box
-                key={i}
-                sx={{
-                  height: h,
-                  borderRadius: 3,
-                  border: '1px solid rgba(255,255,255,0.05)',
-                  background: 'linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.01) 100%)',
-                  animation: 'pulseFade 1.4s ease-in-out infinite',
-                  '@keyframes pulseFade': { '0%,100%': { opacity: 0.5 }, '50%': { opacity: 0.85 } },
-                }}
-              />
-            ))}
-          </Box>
-        ) : (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+    <Box
+      sx={{
+        maxWidth: 480, mx: 'auto', pt: 1.5, pb: 2,
+        fontFamily: CY.font, color: CY.text, ...numSx,
+        '& *': { fontFamily: 'inherit' },
+      }}
+    >
+      {isInitializing ? (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          {[56, 56, 42, 180, 56].map((h, i) => (
+            <Box
+              key={i}
+              sx={{
+                height: h, backgroundColor: CY.surface,
+                '@media (prefers-reduced-motion: no-preference)': {
+                  animation: 'cyPulse 1.4s ease-in-out infinite',
+                },
+                '@keyframes cyPulse': { '0%,100%': { opacity: 0.5 }, '50%': { opacity: 0.9 } },
+              }}
+            />
+          ))}
+        </Box>
+      ) : (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
 
-            {/* ── Session header ─────────────────────────────────────────── */}
-            <Panel sx={{ p: 1.5 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.34)' }}>
-                    {format(new Date(), 'EEEE d MMM')}
-                  </Typography>
-                  <Typography sx={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.025em', mt: 0.25, lineHeight: 1.2 }}>
-                    {sets.length === 0 ? 'New session' : `${sets.length} set${sets.length === 1 ? '' : 's'} logged`}
-                  </Typography>
-                </Box>
-                {selectedPlannedWorkout && plannedWorkoutStats.total > 0 && (
-                  <ProgressRing value={plannedWorkoutStats.completed} total={plannedWorkoutStats.total} accent={TEAL} />
-                )}
-              </Box>
-
-              {hasPlan && (
-                <Box sx={{ mt: 1.25 }}>
-                  <ScrollablePicker
-                    items={plannedOptions}
-                    value={selectedPlannedWorkout}
-                    onChange={setSelectedPlannedWorkout}
-                    label="Select a planned day"
-                    getItemLabel={(item) => item.name}
-                    getItemValue={(item) => item.id}
-                    inputBackground={inputSurface}
-                    buttonHeight={42}
-                  />
-                </Box>
-              )}
-            </Panel>
-
-            {/* ── Planned workout ────────────────────────────────────────── */}
-            {hasPlan && selectedPlannedWorkout && (
-              <Panel>
-                <PanelLabel
-                  sx={{ mb: 1 }}
-                  right={
-                    <Box
-                      onClick={() => { haptic(); setShowPlannedExercises((p) => !p); }}
+          {/* ── 1. Day bar ──────────────────────────────────────────────── */}
+          <Box>
+            <Bar
+              open={openPanel === 'day'}
+              controls="day-list"
+              onClick={() => togglePanel('day')}
+              label={`Day · ${format(new Date(), 'EEE d MMM')}`}
+              title={selectedWorkout?.name || 'Free session'}
+              right={
+                plannedWorkoutStats.total > 0
+                  ? <Count done={plannedWorkoutStats.completed} total={plannedWorkoutStats.total} />
+                  : <Count done={sets.length} />
+              }
+            />
+            <RollOut open={openPanel === 'day'} id="day-list">
+              <Box role="list" sx={{ backgroundColor: CY.surface, borderTop: `1px solid ${CY.divider}` }}>
+                {hasPlan ? userPlan.workouts.map((w) => {
+                  const active = w.id === selectedPlannedWorkout;
+                  return (
+                    <CyButton
+                      key={w.id}
+                      role="listitem"
+                      aria-current={active ? 'true' : undefined}
+                      onClick={() => { setSelectedPlannedWorkout(w.id); setOpenPanel(null); haptic(); }}
                       sx={{
-                        display: 'flex', alignItems: 'center', gap: 0.25, cursor: 'pointer', userSelect: 'none',
-                        color: 'rgba(255,255,255,0.45)', transition: 'color .2s ease', '&:hover': { color: 'text.primary' },
+                        width: '100%', minHeight: 56, px: 1.5, gap: 1,
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                        borderBottom: `1px solid ${CY.divider}`,
+                        borderLeft: `3px solid ${active ? CY.yellow : 'transparent'}`,
+                        backgroundColor: active ? CY.tintBg : 'transparent',
+                        outline: active ? `1px solid ${CY.tintBorder}` : 'none', outlineOffset: -1,
                       }}
                     >
-                      <Typography sx={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.05em' }}>
-                        {showPlannedExercises ? 'HIDE' : 'SHOW'}
-                      </Typography>
-                      <ExpandMoreIcon sx={{ fontSize: 16, transform: showPlannedExercises ? 'rotate(180deg)' : 'none', transition: 'transform .25s cubic-bezier(.4,0,.2,1)' }} />
-                    </Box>
-                  }
-                >
-                  {selectedWorkout?.name || 'Planned workout'}
-                </PanelLabel>
-
-                {plannedWorkoutStats.total > 0 && (
-                  <Box sx={{ mb: showPlannedExercises ? 1.5 : 0 }}>
-                    <Box sx={{ display: 'flex', gap: 0.375 }}>
-                      {Array.from({ length: plannedWorkoutStats.total }).map((_, index) => (
-                        <Box
-                          key={index}
-                          sx={{
-                            flex: 1,
-                            height: 3,
-                            borderRadius: 2,
-                            backgroundColor: index < plannedWorkoutStats.completed ? TEAL : 'rgba(255,255,255,0.1)',
-                            transition: 'background-color .35s cubic-bezier(.4,0,.2,1)',
-                          }}
-                        />
-                      ))}
-                    </Box>
-                    <Typography sx={{ fontSize: 10.5, color: 'rgba(255,255,255,0.4)', mt: 0.75, fontVariantNumeric: 'tabular-nums' }}>
-                      {plannedWorkoutStats.completed} of {plannedWorkoutStats.total} sets complete
-                    </Typography>
-                  </Box>
-                )}
-
-                {showPlannedExercises && (
-                  <Box>
-                    {groupExercises(getSelectedWorkoutExercises()).map((group) => {
-                    const isSuperset = group.items.length > 1;
-                    return (
-                    <Box
-                      key={`g-${group.items[0].index}`}
-                      sx={{
-                        position: 'relative',
-                        pl: isSuperset ? 1.1 : 0,
-                        ml: isSuperset ? 0.25 : 0,
-                        borderLeft: isSuperset ? '2px solid' : 'none',
-                        borderColor: `${TEAL}55`,
-                      }}
-                    >
-                    {isSuperset && (
-                      <Typography sx={{ fontSize: 8.5, fontWeight: 800, letterSpacing: '0.12em', color: `${TEAL}bb`, mt: 0.5 }}>
-                        SUPERSET
-                      </Typography>
-                    )}
-                    {group.items.map(({ exercise, index }) => {
-                      const exerciseData = exercises.find((ex) => ex.name === exercise.exercise);
-                      const isMobilityRow = exerciseData?.category === 'mobility';
-                      const isRowSelected = exerciseData && selectedExercise === exerciseData.id;
-                      const rowAccent = isMobilityRow ? MOBILITY_PINK : TEAL;
-                      const target = parseInt(exercise.sets, 10) || 0;
-                      const done = Math.min(target, completedByExercise[exercise.exercise] || 0);
-                      return (
-                        <Box
-                          key={index}
-                          onClick={() => {
-                            if (!exerciseData) return;
-                            const t = exercise.targetReps ? parseInt(exercise.targetReps, 10) : null;
-                            // A planned hold length pre-fills the timer field.
-                            if (exercise.targetSeconds) setDuration(String(exercise.targetSeconds));
-                            if (selectedExercise === exerciseData.id) {
-                              if (t) { setReps(String(t)); setSliderReps(t); }
-                            } else {
-                              pendingRepsRef.current = t;
-                              setSelectedExercise(exerciseData.id);
-                            }
-                            haptic();
-                          }}
-                          sx={{
-                            display: 'flex', alignItems: 'center', gap: 1,
-                            px: 1, py: 0.75, mx: -0.5, borderRadius: 1.5,
-                            cursor: exerciseData ? 'pointer' : 'default',
-                            borderLeft: '2px solid',
-                            borderLeftColor: isRowSelected ? rowAccent : 'transparent',
-                            backgroundColor: isRowSelected ? `${rowAccent}14` : 'transparent',
-                            transition: 'all .2s cubic-bezier(.4,0,.2,1)',
-                            '&:hover': { backgroundColor: isRowSelected ? `${rowAccent}1c` : 'rgba(255,255,255,0.03)' },
-                          }}
-                        >
-                          <Typography
-                            noWrap
-                            sx={{
-                              flex: 1, minWidth: 0, fontSize: 13,
-                              fontWeight: isRowSelected ? 700 : 500,
-                              color: isMobilityRow ? MOBILITY_PINK : isRowSelected ? 'text.primary' : 'rgba(255,255,255,0.82)',
-                            }}
-                          >
-                            {exercise.exercise}
-                          </Typography>
-                          {target > 0 && (
-                            <Box sx={{ display: 'flex', gap: 0.375, flexShrink: 0 }}>
-                              {Array.from({ length: Math.min(target, 8) }).map((_, i) => (
-                                <Box
-                                  key={i}
-                                  sx={{
-                                    width: 5, height: 5, borderRadius: '50%',
-                                    backgroundColor: i < done ? rowAccent : 'rgba(255,255,255,0.15)',
-                                    transition: 'background-color .3s ease',
-                                  }}
-                                />
-                              ))}
-                            </Box>
-                          )}
-                          <Typography sx={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.4)', flexShrink: 0, fontVariantNumeric: 'tabular-nums', minWidth: 42, textAlign: 'right' }}>
-                            {describeTarget(exercise, exerciseData)}
-                          </Typography>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Box sx={{ fontSize: 16, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: CY.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {w.name}
                         </Box>
-                      );
-                    })}
-                    </Box>
-                    );
-                    })}
-
-                    {temporaryExercises.map((exercise) => {
-                      const isSelected = selectedExercise === exercise.id;
-                      const isMobilityRow = exercise.category === 'mobility';
-                      const rowAccent = isMobilityRow ? MOBILITY_PINK : TEAL;
-                      return (
-                        <Box
-                          key={`tmp-${exercise.id}`}
-                          onClick={() => { setSelectedExercise(exercise.id); haptic(); }}
-                          sx={{
-                            display: 'flex', alignItems: 'center', gap: 1,
-                            px: 1, py: 0.75, mx: -0.5, borderRadius: 1.5, cursor: 'pointer',
-                            borderLeft: '2px solid',
-                            borderLeftColor: isSelected ? rowAccent : 'transparent',
-                            backgroundColor: isSelected ? `${rowAccent}10` : 'transparent',
-                            transition: 'all .2s cubic-bezier(.4,0,.2,1)',
-                            '&:hover': { backgroundColor: 'rgba(255,255,255,0.03)' },
-                          }}
-                        >
-                          <Typography
-                            noWrap
-                            sx={{
-                              flex: 1, minWidth: 0, fontSize: 13, fontStyle: 'italic', fontWeight: 400,
-                              color: isMobilityRow ? MOBILITY_PINK : 'rgba(255,255,255,0.5)',
-                            }}
-                          >
-                            {exercise.name}
-                          </Typography>
-                          <Typography sx={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.25)', flexShrink: 0 }}>
-                            extra
-                          </Typography>
+                        <Box sx={{ fontSize: 12, color: CY.muted, mt: '2px' }}>
+                          {w.exercises.length} exercise{w.exercises.length === 1 ? '' : 's'}
                         </Box>
-                      );
-                    })}
-
-                    {getSelectedWorkoutExercises().some((ex) => ex.notes) && (
-                      <Box sx={{ mt: 1.25, pt: 1.25, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                        {getSelectedWorkoutExercises().map((exercise, index) => {
-                          if (!exercise.notes) return null;
-                          return (
-                            <Typography key={index} sx={{ display: 'block', fontSize: 11, fontStyle: 'italic', color: 'rgba(255,255,255,0.42)', mb: 0.5, lineHeight: 1.5 }}>
-                              <Box component="span" sx={{ fontWeight: 700, color: 'rgba(255,255,255,0.6)' }}>{exercise.exercise}:</Box> {exercise.notes}
-                            </Typography>
-                          );
-                        })}
                       </Box>
-                    )}
-                  </Box>
-                )}
-              </Panel>
-            )}
-
-            {/* ── Composer: exercise + entry ─────────────────────────────── */}
-            <Panel sx={{ p: 0, overflow: 'hidden' }}>
-              <Box sx={{ p: 1.5, pb: selectedExercise ? 1 : 1.5 }}>
-                <PanelLabel>Exercise</PanelLabel>
-                <ScrollablePicker
-                  items={
-                    groupedExercises.length > 0
-                      ? [
-                          ...(recentExercises.length > 0 ? [{ label: 'Recent', items: recentExercises }] : []),
-                          ...groupedExercises,
-                        ]
-                      : [{ label: 'Loading...', items: [] }]
-                  }
-                  value={selectedExercise}
-                  onChange={setSelectedExercise}
-                  label="Select an exercise"
-                  getItemLabel={(item) => item.name}
-                  getItemValue={(item) => item.id}
-                  grouped
-                  getGroupLabel={(group) => group.label}
-                  searchEnabled
-                  searchPlaceholder="Search exercises..."
-                  inputBackground={inputSurface}
-                  autoFocusSearch={!isMobile}
-                  buttonHeight={44}
-                />
-                {selectedExerciseInfo?.notes && (
-                  <Typography sx={{ mt: 1, fontSize: 11.5, fontStyle: 'italic', color: 'rgba(255,255,255,0.45)', lineHeight: 1.55 }}>
-                    {selectedExerciseInfo.notes}
-                  </Typography>
+                      {active && (
+                        <Box sx={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.18em', color: CY.yellow, border: `1px solid ${CY.tintBorder}`, px: 0.75, py: '2px' }}>
+                          ACTIVE
+                        </Box>
+                      )}
+                    </CyButton>
+                  );
+                }) : (
+                  <CyButton
+                    onClick={() => navigate('/plan')}
+                    sx={{ width: '100%', minHeight: 56, px: 1.5, display: 'flex', justifyContent: 'space-between', color: CY.muted, fontSize: 13, letterSpacing: '0.08em' }}
+                  >
+                    NO SAVED WORKOUTS
+                    <Box component="span" sx={{ color: CY.yellow, fontWeight: 700 }}>BUILD A PLAN →</Box>
+                  </CyButton>
                 )}
               </Box>
+            </RollOut>
+          </Box>
 
-              {selectedExercise ? (
-                <Box
+          {/* ── 2. Progress strip ───────────────────────────────────────── */}
+          {plannedWorkoutStats.total > 0 && (
+            <Box
+              role="progressbar"
+              aria-label="Planned sets done"
+              aria-valuenow={plannedWorkoutStats.completed}
+              aria-valuemin={0}
+              aria-valuemax={plannedWorkoutStats.total}
+              sx={{ display: 'flex', gap: '3px' }}
+            >
+              {Array.from({ length: plannedWorkoutStats.total }).map((_, i) => (
+                <Box key={i} sx={{ flex: 1, height: 4, backgroundColor: i < plannedWorkoutStats.completed ? CY.yellow : CY.border }} />
+              ))}
+            </Box>
+          )}
+
+          {/* ── 3. Exercise bar + tile grid ─────────────────────────────── */}
+          <Box>
+            <Bar
+              ref={setExerciseBarEl}
+              colour={exerciseColour}
+              open={openPanel === 'exercise'}
+              controls="exercise-grid"
+              onClick={() => togglePanel('exercise')}
+              label={selectedExerciseInfo
+                ? [
+                    selectedExerciseInfo.muscle_group,
+                    currentPlanned ? `${currentPlannedIndex + 1}/${plannedList.length}` : 'Extra',
+                    currentPlanned ? describeTarget(currentPlanned, selectedExerciseInfo) : null,
+                  ].filter(Boolean).join(' · ')
+                : 'Exercise'}
+              title={selectedExerciseInfo?.name || 'Select exercise'}
+              right={selectedExerciseInfo ? (
+                <Count
+                  colour={exerciseColour}
+                  done={currentExerciseSets.length}
+                  total={currentPlanned ? (parseInt(currentPlanned.sets, 10) || 0) : null}
+                />
+              ) : null}
+            />
+            <RollOut open={openPanel === 'exercise'} id="exercise-grid">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, pt: 1 }}>
+                {[
+                  ...plannedList.map((p) => ({ key: `p-${p.planned.exercise}`, data: p.data, planned: p.planned, superset: p.superset, name: p.planned.exercise })),
+                  ...temporaryExercises
+                    .filter((ex) => !plannedList.some((p) => p.planned.exercise === ex.name))
+                    .map((ex) => ({ key: `t-${ex.id}`, data: ex, planned: null, superset: false, name: ex.name })),
+                ].map((tile) => {
+                  const colour = bodyPartColour(tile.data?.muscle_group);
+                  const target = tile.planned ? (parseInt(tile.planned.sets, 10) || 0) : 0;
+                  const done = completedByExercise[tile.name] || 0;
+                  const current = tile.data && tile.data.id === selectedExercise;
+                  return (
+                    <CyButton
+                      key={tile.key}
+                      disabled={!tile.data}
+                      aria-current={current ? 'true' : undefined}
+                      aria-label={`${tile.name}, ${done}${target ? ` of ${target}` : ''} sets`}
+                      onClick={() => chooseExercise(tile.data, tile.planned)}
+                      sx={{
+                        position: 'relative', height: 88, p: 1, pb: 1.25,
+                        display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'space-between',
+                        backgroundColor: colour, color: CY.ink,
+                        clipPath: clipTopRight(14),
+                        boxShadow: current ? `inset 0 0 0 3px ${CY.text}` : 'none',
+                        '&::after': current ? {
+                          content: '""', position: 'absolute', top: 0, right: 0, width: 14, height: 14,
+                          background: `linear-gradient(to bottom left, transparent 50%, ${CY.text} 50%, ${CY.text} 72%, transparent 72%)`,
+                        } : {},
+                        '&.Mui-disabled': { opacity: 0.45 },
+                      }}
+                    >
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 0.5, pr: 1.25, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+                        <Box sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {tile.data?.muscle_group || '—'}{tile.superset ? ' · SS' : ''}{!tile.planned ? ' · EXTRA' : ''}
+                        </Box>
+                        <Box sx={{ flexShrink: 0 }}>{target ? `${done}/${target}` : done}</Box>
+                      </Box>
+                      <Box sx={{ fontSize: 15, fontWeight: 700, lineHeight: 1.15, textTransform: 'uppercase', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        {tile.name}
+                      </Box>
+                      <Box sx={{ position: 'absolute', left: 8, right: 8, bottom: 6, height: 3, backgroundColor: 'rgba(10,10,10,0.22)' }}>
+                        <Box sx={{ height: '100%', width: `${target ? Math.min(100, (done / target) * 100) : (done ? 100 : 0)}%`, backgroundColor: CY.ink }} />
+                      </Box>
+                    </CyButton>
+                  );
+                })}
+                <CyButton
+                  onClick={() => { setOpenPanel(null); setPickerOpen(true); }}
+                  aria-haspopup="listbox"
                   sx={{
-                    px: 1.5, pt: 1.5, pb: 1.5,
-                    borderTop: '1px solid rgba(255,255,255,0.06)',
-                    background: `radial-gradient(130% 100% at 50% 0%, ${accent}0d 0%, transparent 70%)`,
+                    height: 88, justifyContent: 'center', gap: 0.75,
+                    border: `1px dashed ${CY.muted}`, color: CY.text,
+                    fontSize: 15, fontWeight: 700, letterSpacing: '0.14em',
                   }}
                 >
-                  {isMobility && trackingType === 'checkoff' ? (
-                    <>
-                      <Typography sx={{ textAlign: 'center', fontSize: 12, color: 'rgba(255,255,255,0.5)', py: 1 }}>
-                        Log this as completed for today
-                      </Typography>
-                      <Button onClick={handleAddSet} fullWidth startIcon={<AddIcon />} sx={{ ...primaryActionSx, mt: 0.5 }}>
-                        Log completed
-                      </Button>
-                    </>
-                  ) : isMobility ? (
-                    <>
-                      <MetricInput
-                        value={duration}
-                        onChange={setDuration}
-                        placeholder="30"
-                        accent={accent}
-                        suffix="sec"
-                      />
-                      <Box sx={{ display: 'flex', gap: 0.75, mt: 1.5 }}>
-                        {[15, 30, 45, 60].map((s) => (
-                          <Button
-                            key={s}
-                            onClick={() => { setDuration(String(s)); haptic(); }}
-                            sx={{
-                              ...nudgeSx,
-                              borderColor: String(s) === String(duration) ? accent : 'rgba(255,255,255,0.09)',
-                              color: String(s) === String(duration) ? accent : 'rgba(255,255,255,0.72)',
-                            }}
-                          >
-                            {s}s
-                          </Button>
-                        ))}
-                      </Box>
-                      <Button onClick={handleAddSet} fullWidth startIcon={<AddIcon />} sx={primaryActionSx}>
-                        Add hold
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.25 }}>
-                        <MetricInput value={weight} onChange={setWeight} placeholder="0" accent={accent} suffix="kg" />
-                        <Typography sx={{ fontSize: 18, fontWeight: 300, color: 'rgba(255,255,255,0.16)', flexShrink: 0 }}>×</Typography>
-                        <MetricInput value={reps} onChange={setReps} placeholder="0" accent={accent} suffix="reps" />
-                      </Box>
+                  <Box component="span" sx={{ color: CY.yellow, fontSize: 20, lineHeight: 1 }}>+</Box> OTHER
+                </CyButton>
+              </Box>
+            </RollOut>
+            <ScrollablePicker
+              hideButton
+              open={pickerOpen}
+              onOpenChange={setPickerOpen}
+              anchorEl={exerciseBarEl}
+              paperSx={{ borderRadius: 0, backgroundColor: CY.surface, borderColor: CY.border, fontFamily: CY.font }}
+              items={
+                groupedExercises.length > 0
+                  ? [
+                      ...(recentExercises.length > 0 ? [{ label: 'Recent', items: recentExercises }] : []),
+                      ...groupedExercises,
+                    ]
+                  : [{ label: 'Loading...', items: [] }]
+              }
+              value={selectedExercise}
+              onChange={(id) => { pendingTargetFor.current = id; setSelectedExercise(id); }}
+              label="Select an exercise"
+              getItemLabel={(item) => item.name}
+              getItemValue={(item) => item.id}
+              grouped
+              getGroupLabel={(group) => group.label}
+              searchEnabled
+              searchPlaceholder="Search exercises..."
+              inputBackground={CY.raised}
+              autoFocusSearch={!isMobile}
+            />
+          </Box>
 
-                      {/* Weight and reps wheels, side by side */}
-                      <Box sx={{ display: 'flex', gap: 1.25, mt: 1.25 }}>
-                        <Box sx={{ flex: 1, minWidth: 0 }}>
-                          {/* Fixed height on both label rows so the step toggle
-                              doesn't push this wheel out of line with the reps one. */}
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5, height: WHEEL_LABEL_H }}>
-                            <Typography sx={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)' }}>
-                              Weight
-                            </Typography>
-                            <Box
+          {(selectedExerciseInfo?.notes || currentPlanned?.notes) && (
+            <Box sx={{ fontSize: 12, color: CY.muted, lineHeight: 1.45, px: 0.25 }}>
+              {[currentPlanned?.notes, selectedExerciseInfo?.notes].filter(Boolean).join(' · ')}
+            </Box>
+          )}
+
+          {!selectedExercise ? (
+            <Surface sx={{ height: 120, display: 'grid', placeItems: 'center', ...labelSx }}>
+              Choose an exercise to start logging
+            </Surface>
+          ) : (
+            <>
+              {/* ── 4. Quick-fill chips ──────────────────────────────────── */}
+              {!isMobility ? (
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                  <CyButton disabled={!lastSet} onClick={() => fillRollers(lastSet.weight, lastSet.reps)} sx={chipSx} aria-label={lastSet ? `Fill last set ${fmtW(lastSet.weight)} by ${lastSet.reps}` : 'No last set'}>
+                    <Box component="span" sx={chipLabel}>LAST</Box>
+                    {lastSet ? `${fmtW(lastSet.weight)}×${lastSet.reps}` : '—'}
+                  </CyButton>
+                  <CyButton
+                    disabled={!(suggestedWeight > 0)}
+                    onClick={() => fillRollers(suggestedWeight, previewReps)}
+                    aria-label={suggestedWeight > 0 ? `Fill target ${formatWeight(suggestedWeight)} by ${previewReps}` : 'No target yet'}
+                    sx={{ ...chipSx, backgroundColor: CY.tintBg, borderColor: CY.tintBorder, color: CY.yellow }}
+                  >
+                    <Box component="span" sx={chipLabel}>TARGET</Box>
+                    {suggestedWeight > 0 ? `${formatWeight(suggestedWeight)}×${previewReps}` : '—'}
+                  </CyButton>
+                  <CyButton
+                    disabled={!bestSetPastYear}
+                    onClick={() => fillRollers(bestSetPastYear.weight, bestSetPastYear.reps)}
+                    aria-label={bestSetPastYear ? `Fill past-year best ${fmtW(bestSetPastYear.weight)} by ${bestSetPastYear.reps}` : 'No best yet'}
+                    sx={{ ...chipSx, color: CY.cyan }}
+                  >
+                    <Box component="span" sx={chipLabel}>PB</Box>
+                    {bestSetPastYear ? `${fmtW(bestSetPastYear.weight)}×${bestSetPastYear.reps}` : '—'}
+                  </CyButton>
+                </Box>
+              ) : trackingType === 'duration' ? (
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                  {[15, 30, 45, 60].map((sec) => {
+                    const on = String(sec) === String(duration);
+                    return (
+                      <CyButton
+                        key={sec}
+                        aria-pressed={on}
+                        onClick={() => { setDuration(String(sec)); haptic(); }}
+                        sx={{ ...chipSx, ...(on ? { backgroundColor: CY.tintBg, borderColor: CY.tintBorder, color: CY.yellow } : {}) }}
+                      >
+                        {sec}s
+                      </CyButton>
+                    );
+                  })}
+                </Box>
+              ) : null}
+
+              {/* ── 5. Rollers ───────────────────────────────────────────── */}
+              {!isMobility ? (
+                <Box>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: '1.25fr 1fr', gap: 1 }}>
+                    <Box sx={wheelPanelSx}>
+                      <Box sx={wheelHeadSx}>
+                        <Box sx={{ ...labelSx, whiteSpace: 'nowrap', letterSpacing: { xs: '0.12em', sm: '0.18em' } }}>Weight · kg</Box>
+                        {stepToggle}
+                      </Box>
+                      <Wheel
+                        label="Weight in kg"
+                        value={weight}
+                        onChange={(v) => setWeight(formatWeight(v))}
+                        onType={(t) => { if (isNumeric(t)) setWeight(t); }}
+                        parkAt={suggestedWeight}
+                        min={0}
+                        max={WEIGHT_MAX}
+                        step={weightStep}
+                        format={formatWeight}
+                      />
+                    </Box>
+                    <Box sx={wheelPanelSx}>
+                      <Box sx={wheelHeadSx}>
+                        <Box sx={labelSx}>Reps</Box>
+                      </Box>
+                      <Wheel
+                        label="Reps"
+                        value={reps}
+                        onChange={(v) => { setReps(String(v)); setSliderReps(v); }}
+                        onType={(t) => { const n = parseInt(t, 10); if (n > 0 && /^\d+$/.test(t)) { setReps(String(n)); setSliderReps(n); } }}
+                        parkAt={previewReps}
+                        min={REPS_MIN}
+                        max={REPS_MAX}
+                        step={1}
+                        inputMode="numeric"
+                      />
+                    </Box>
+                  </Box>
+                  <Box aria-live="polite" sx={{ mt: 0.75, px: 0.25, fontSize: 12, color: CY.muted, letterSpacing: '0.04em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {weightEquivalent ? (
+                      <>
+                        ≈ <Box component="span" sx={{ color: CY.text, fontWeight: 700 }}>{weightEquivalent.label} {weightEquivalent.unit.toUpperCase()}</Box>
+                        {weightEquivalent.sub ? ` · ${weightEquivalent.sub.toUpperCase()}` : ''} · {weightEquivalent.hint.toUpperCase()}
+                      </>
+                    ) : estimatedOneRepMax <= 0 ? 'LOG A FEW SETS TO UNLOCK TARGETS FOR THIS LIFT' : 'SCROLL OR TAP THE CENTRE ROW TO TYPE'}
+                  </Box>
+                </Box>
+              ) : trackingType === 'duration' ? (
+                <Box sx={wheelPanelSx}>
+                  <Box sx={wheelHeadSx}><Box sx={labelSx}>Hold · sec</Box></Box>
+                  <Wheel
+                    label="Hold in seconds"
+                    value={duration}
+                    onChange={(v) => setDuration(String(v))}
+                    onType={(t) => { if (/^\d+$/.test(t) && parseInt(t, 10) > 0) setDuration(t); }}
+                    parkAt={30}
+                    min={5}
+                    max={600}
+                    step={5}
+                    inputMode="numeric"
+                  />
+                </Box>
+              ) : (
+                <Surface sx={{ height: 72, display: 'grid', placeItems: 'center', ...labelSx }}>
+                  Log this as completed for today
+                </Surface>
+              )}
+
+              {/* ── 6. Log set ───────────────────────────────────────────── */}
+              <CyButton
+                onClick={handleAddSet}
+                sx={{
+                  width: '100%', height: 56, justifyContent: 'center',
+                  backgroundColor: CY.yellow, color: CY.ink,
+                  fontSize: 20, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase',
+                  clipPath: clipTopRightBottomLeft(18),
+                  '&:active': { backgroundColor: '#E3D509' },
+                }}
+              >
+                {isMobility
+                  ? (trackingType === 'duration' ? `Log hold ${currentExerciseSets.length + 1}` : 'Log done')
+                  : `Log set ${currentExerciseSets.length + 1}`}
+              </CyButton>
+
+              {/* ── 7. Today ─────────────────────────────────────────────── */}
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, height: 44 }}>
+                <Box sx={{ ...labelSx, flexShrink: 0 }}>Today</Box>
+                <Box
+                  sx={{
+                    flex: 1, minWidth: 0, display: 'flex', gap: 0.75, overflowX: 'auto',
+                    '&::-webkit-scrollbar': { display: 'none' }, scrollbarWidth: 'none',
+                  }}
+                >
+                  {currentExerciseSets.length === 0 ? (
+                    <Box sx={{ fontSize: 12, color: CY.muted }}>No sets yet</Box>
+                  ) : currentExerciseSets.map((s, i) => (
+                    <Box
+                      key={s.id}
+                      sx={{
+                        flexShrink: 0, height: 32, px: 1, display: 'flex', alignItems: 'center', gap: 0.75,
+                        backgroundColor: CY.tintBg, border: `1px solid ${CY.tintBorder}`,
+                        fontSize: 13, fontWeight: 600, color: CY.text, whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <Box component="span" sx={{ color: CY.yellow, fontWeight: 700 }}>{i + 1}</Box>
+                      {formatSet(s)}
+                    </Box>
+                  ))}
+                </Box>
+                <CyButton
+                  disabled={currentExerciseSets.length === 0}
+                  onClick={() => { handleRemoveSet(currentExerciseSets[currentExerciseSets.length - 1].id); haptic(); }}
+                  aria-label="Undo last set"
+                  sx={{
+                    flexShrink: 0, height: 44, px: 1, fontSize: 12, fontWeight: 700, letterSpacing: '0.16em',
+                    color: CY.yellow, '&.Mui-disabled': { color: CY.muted, opacity: 0.6 },
+                  }}
+                >
+                  UNDO
+                </CyButton>
+              </Box>
+
+              {/* ── 8. History ───────────────────────────────────────────── */}
+              {!isMobility && (
+                <Box>
+                  <CyButton
+                    aria-expanded={historyOpen}
+                    aria-controls="history-grid"
+                    onClick={() => { setHistoryOpen((o) => !o); haptic(); }}
+                    sx={{
+                      width: '100%', height: 44, px: 1.5, display: 'flex', justifyContent: 'space-between',
+                      backgroundColor: CY.surface, border: `1px solid ${CY.border}`,
+                    }}
+                  >
+                    <Box sx={labelSx}>History · last 10 workouts</Box>
+                    <Chevron open={historyOpen} colour={CY.muted} size={16} />
+                  </CyButton>
+                  <RollOut open={historyOpen} id="history-grid">
+                    <Box sx={{ backgroundColor: CY.surface, border: `1px solid ${CY.border}`, borderTop: 'none' }}>
+                      {loadingData ? (
+                        <Box sx={{ ...labelSx, p: 1.5 }}>Loading…</Box>
+                      ) : recentBestSets.length === 0 ? (
+                        <Box sx={{ ...labelSx, p: 1.5 }}>No history yet</Box>
+                      ) : (
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+                          {recentBestSets.map((set, i) => (
+                            <CyButton
+                              key={`${set.date}-${i}`}
+                              onClick={() => fillRollers(set.weight, set.reps)}
+                              aria-label={`${set.date}: fill ${fmtW(set.weight)} by ${set.reps}`}
                               sx={{
-                                display: 'flex',
-                                p: '2px',
-                                borderRadius: 1.25,
-                                backgroundColor: 'rgba(255,255,255,0.04)',
-                                border: '1px solid rgba(255,255,255,0.07)',
+                                minHeight: 44, px: 1.5, display: 'flex', justifyContent: 'space-between', gap: 1,
+                                borderBottom: `1px solid ${CY.divider}`,
+                                borderRight: i % 2 === 0 ? `1px solid ${CY.divider}` : 'none',
                               }}
                             >
-                              {WEIGHT_STEPS.map((s) => {
-                                const on = weightStep === s;
-                                return (
-                                  <Box
-                                    key={s}
-                                    onClick={() => changeWeightStep(s)}
-                                    aria-label={`${s} kg increments`}
-                                    sx={{
-                                      px: 0.625,
-                                      py: '1px',
-                                      borderRadius: 1,
-                                      cursor: on ? 'default' : 'pointer',
-                                      userSelect: 'none',
-                                      fontSize: 9.5,
-                                      fontWeight: 800,
-                                      lineHeight: 1.5,
-                                      fontVariantNumeric: 'tabular-nums',
-                                      color: on ? '#06140F' : 'rgba(255,255,255,0.45)',
-                                      backgroundColor: on ? accent : 'transparent',
-                                      transition: 'background-color .18s ease, color .18s ease',
-                                      '&:hover': on ? {} : { color: 'rgba(255,255,255,0.8)' },
-                                    }}
-                                  >
-                                    {s}
-                                  </Box>
-                                );
-                              })}
-                            </Box>
-                          </Box>
-                          <NumberWheel
-                            value={weight}
-                            onChange={(v) => setWeight(formatWeight(v))}
-                            accent={accent}
-                            parkAt={suggestedWeight}
-                            min={0}
-                            max={WEIGHT_MAX}
-                            step={weightStep}
-                            format={formatWeight}
-                          />
+                              <Box sx={{ fontSize: 12, color: CY.muted, textTransform: 'uppercase' }}>{set.date}</Box>
+                              <Box sx={{ fontSize: 14, fontWeight: 600 }}>{fmtW(set.weight)} × {set.reps}</Box>
+                            </CyButton>
+                          ))}
                         </Box>
-
-                        <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5, height: WHEEL_LABEL_H }}>
-                            <Typography sx={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)' }}>
-                              Reps
-                            </Typography>
-                          </Box>
-                          <NumberWheel
-                            value={reps}
-                            onChange={(v) => { setReps(String(v)); setSliderReps(v); }}
-                            accent={accent}
-                            parkAt={previewReps}
-                            min={REPS_MIN}
-                            max={REPS_MAX}
-                            step={1}
-                          />
-                        </Box>
-                      </Box>
-
-                      {/* Suggested working weight for the chosen reps */}
-                      {estimatedOneRepMax > 0 && suggestedWeight > 0 && (
-                        <Box
-                          onClick={applySuggestion}
-                          sx={{
-                            mt: 1.5, px: 1.25, py: 1, borderRadius: 2, cursor: 'pointer',
-                            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1,
-                            border: '1px solid', borderColor: `${accent}40`,
-                            backgroundColor: `${accent}0a`,
-                            transition: 'all .2s ease',
-                            '&:hover': { backgroundColor: `${accent}16`, borderColor: accent },
-                            '&:active': { transform: 'scale(0.99)' },
-                          }}
-                        >
-                          <Box sx={{ minWidth: 0 }}>
-                            <Typography sx={{ fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,0.7)' }}>
-                              Target for {previewReps} rep{previewReps === 1 ? '' : 's'}
-                            </Typography>
-                            <Typography sx={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontVariantNumeric: 'tabular-nums' }}>
-                              est. 1RM {roundToNearest2_5(estimatedOneRepMax)} kg
-                            </Typography>
-                          </Box>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0 }}>
-                            <Typography sx={{ fontSize: 17, fontWeight: 800, color: accent, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
-                              {suggestedWeight}
-                              <Box component="span" sx={{ fontSize: 11, fontWeight: 600, ml: 0.25, opacity: 0.7 }}>kg</Box>
-                            </Typography>
-                            <Typography sx={{ fontSize: 9.5, fontWeight: 800, letterSpacing: '0.08em', color: accent, border: '1px solid', borderColor: `${accent}66`, borderRadius: 1, px: 0.75, py: 0.25 }}>
-                              USE
-                            </Typography>
+                      )}
+                      {bestSetPastYear && (
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: 44, px: 1.5 }}>
+                          <Box sx={labelSx}>Past year best</Box>
+                          <Box sx={{ fontSize: 15, fontWeight: 700, color: CY.yellow }}>
+                            {fmtW(bestSetPastYear.weight)} × {bestSetPastYear.reps}
                           </Box>
                         </Box>
                       )}
-
-                      {/* What the load on the wheel is actually worth */}
-                      {weightEquivalent ? (
-                        <Box
-                          sx={{
-                            mt: 1, px: 1.25, py: 0.75, borderRadius: 2,
-                            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1,
-                            border: '1px solid rgba(255,255,255,0.07)',
-                            backgroundColor: 'rgba(255,255,255,0.02)',
-                          }}
-                        >
-                          <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', minWidth: 0 }}>
-                            Worth about{' '}
-                            <Box component="span" sx={{ color: accent, fontWeight: 800, fontSize: 12.5, fontVariantNumeric: 'tabular-nums' }}>
-                              {weightEquivalent.label}
-                            </Box>
-                            <Box component="span" sx={{ fontWeight: 600 }}> {weightEquivalent.unit}</Box>
-                            {weightEquivalent.sub ? ` · ${weightEquivalent.sub}` : ''} · {weightEquivalent.hint}
-                          </Typography>
-                          {weightEquivalent.reps != null && weightEquivalent.reps !== previewReps && (
-                            <Box
-                              onClick={() => { setReps(String(weightEquivalent.reps)); setSliderReps(weightEquivalent.reps); haptic(); }}
-                              sx={{
-                                flexShrink: 0, cursor: 'pointer', whiteSpace: 'nowrap',
-                                fontSize: 9.5, fontWeight: 800, letterSpacing: '0.08em',
-                                color: accent, border: '1px solid', borderColor: `${accent}55`,
-                                borderRadius: 1, px: 0.75, py: 0.25,
-                                transition: 'background-color .2s ease',
-                                '&:hover': { backgroundColor: `${accent}1a` },
-                              }}
-                            >
-                              SET {weightEquivalent.reps}
-                            </Box>
-                          )}
-                        </Box>
-                      ) : estimatedOneRepMax <= 0 ? (
-                        <Typography sx={{ mt: 1.25, fontSize: 11, color: 'rgba(255,255,255,0.3)', textAlign: 'center' }}>
-                          Log a few sets to unlock rep targets for this lift.
-                        </Typography>
-                      ) : null}
-
-
-                      <Button onClick={handleAddSet} fullWidth startIcon={<AddIcon />} sx={primaryActionSx}>
-                        Add set
-                      </Button>
-                    </>
-                  )}
-                </Box>
-              ) : (
-                <Box sx={{ px: 1.5, pb: 1.75, pt: 0.25 }}>
-                  <Typography sx={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', textAlign: 'center' }}>
-                    Choose an exercise to start logging
-                  </Typography>
+                    </Box>
+                  </RollOut>
                 </Box>
               )}
-            </Panel>
 
-            {(rest || (selectedExercise && !isMobility)) && (
-              <RestTimer
-                rest={rest}
-                seconds={restSeconds}
-                onSeconds={(v) => { setRestSeconds(v); haptic(); }}
-                onAdjust={adjustRest}
-                onSkip={() => setRest(null)}
-              />
-            )}
-
-            {/* ── Active goal ────────────────────────────────────────────── */}
-            {activeGoal && (
-              <Panel>
-                <PanelLabel
-                  right={
-                    <Chip
-                      label={activeGoal.achieved ? 'achieved' : activeGoal.on_track ? 'on track' : 'behind'}
-                      size="small"
-                      sx={{
-                        fontSize: 9.5, height: 19, fontWeight: 700, letterSpacing: '0.03em', color: '#04342C',
-                        backgroundColor: activeGoal.achieved ? '#9FE1CB' : activeGoal.on_track ? '#5DCAA5' : '#FAC775',
-                      }}
-                    />
-                  }
-                >
-                  Goal{daysToGoal !== null ? ` · ${daysToGoal}d left` : ''}
-                </PanelLabel>
-
-                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, mb: 1 }}>
-                  <Typography sx={{ fontSize: 22, fontWeight: 700, color: TEAL, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
-                    {activeGoal.current_one_rm}
-                  </Typography>
-                  <Typography sx={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>
-                    → {activeGoal.target_one_rm} kg
-                  </Typography>
-                </Box>
-
-                <Box sx={{ position: 'relative', height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
-                  <Box
-                    sx={{
-                      position: 'absolute', inset: 0, width: `${Math.min(100, activeGoal.progress * 100)}%`,
-                      borderRadius: 3, background: `linear-gradient(90deg, ${TEAL}99 0%, ${TEAL} 100%)`,
-                      transition: 'width .5s cubic-bezier(.4,0,.2,1)',
-                    }}
-                  />
-                </Box>
-
-                <Box
-                  onClick={() => {
-                    setWeight(roundToNearest2_5(activeGoal.expected_one_rm * (1.0278 - 0.0278 * 5)).toString());
-                    setReps('5');
-                    setSliderReps(5);
-                    haptic();
-                  }}
-                  sx={{
-                    mt: 1.25, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    cursor: 'pointer', borderRadius: 1.5, px: 0.5, py: 0.5, mx: -0.5,
-                    transition: 'background-color .2s ease',
-                    '&:hover': { backgroundColor: 'rgba(255,255,255,0.04)' },
-                  }}
-                >
-                  <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>
-                    On-pace target today
-                  </Typography>
-                  <Typography sx={{ fontSize: 12, fontWeight: 700, color: TEAL, fontVariantNumeric: 'tabular-nums' }}>
-                    {roundToNearest2_5(activeGoal.expected_one_rm * (1.0278 - 0.0278 * 5))} kg × 5
-                  </Typography>
-                </Box>
-              </Panel>
-            )}
-
-            {/* ── This session ───────────────────────────────────────────── */}
-            {sets.length > 0 && (
-              <Panel>
-                <PanelLabel
-                  right={
-                    <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,0.4)', fontVariantNumeric: 'tabular-nums' }}>
-                      {sets.length} set{sets.length === 1 ? '' : 's'}
-                    </Typography>
-                  }
-                >
-                  This session
-                </PanelLabel>
-
-                {(() => {
-                  const groupedSets = sets.reduce((acc, set) => {
-                    if (!acc[set.exercise_name]) acc[set.exercise_name] = [];
-                    acc[set.exercise_name].push(set);
-                    return acc;
-                  }, {});
-
-                  return Object.entries(groupedSets).map(([exerciseName, exerciseSets], gi) => {
-                    const exerciseId = exerciseSets[0]?.exercise_id;
-                    const exInfo = exercises.find((e) => e.id === exerciseId);
-                    const rowAccent = exInfo?.category === 'mobility' ? MOBILITY_PINK : TEAL;
-                    const range = exerciseId ? oneRmRanges[exerciseId] : null;
-                    const current1RMs = exerciseSets.map((s) => calc1RM(s.weight, s.reps)).filter((v) => v > 0);
-                    const hasBar = range && range.max > range.min && current1RMs.length > 0;
-                    const barMin = range?.min ?? 0;
-                    const barMax = range?.max ?? 1;
-                    const span = (barMax - barMin) || 1;
-
-                    return (
-                      <Box key={exerciseName} sx={{ mt: gi === 0 ? 0 : 1.5 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-                          <Typography noWrap sx={{ fontSize: 12.5, fontWeight: 700, color: rowAccent, flex: 1, minWidth: 0 }}>
-                            {exerciseName}
-                          </Typography>
-                          {hasBar && (
-                            <Box sx={{ width: 108, flexShrink: 0 }}>
-                              <Box sx={{ position: 'relative', height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.09)' }}>
-                                {current1RMs.map((oneRm, idx) => {
-                                  const pct = Math.max(0, Math.min(100, ((oneRm - barMin) / span) * 100));
-                                  return (
-                                    <Box
-                                      key={idx}
-                                      sx={{
-                                        position: 'absolute', left: `${pct}%`, top: '50%',
-                                        transform: 'translate(-50%, -50%)',
-                                        width: 7, height: 7, borderRadius: '50%',
-                                        backgroundColor: rowAccent,
-                                        boxShadow: `0 0 0 2px rgba(10,10,10,0.9)`,
-                                      }}
-                                    />
-                                  );
-                                })}
-                              </Box>
-                              <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.375 }}>
-                                <Typography sx={{ fontSize: 8.5, color: 'rgba(255,255,255,0.28)', fontVariantNumeric: 'tabular-nums' }}>{barMin.toFixed(0)}</Typography>
-                                <Typography sx={{ fontSize: 8.5, color: 'rgba(255,255,255,0.28)', fontVariantNumeric: 'tabular-nums' }}>{barMax.toFixed(0)} kg 1RM</Typography>
-                              </Box>
-                            </Box>
-                          )}
-                        </Box>
-
-                        {exerciseSets.map((set, index) => (
-                          <Box
-                            key={set.id}
-                            sx={{
-                              display: 'flex', alignItems: 'center', gap: 1,
-                              py: 0.5, px: 0.75, mx: -0.75, borderRadius: 1.5,
-                              transition: 'background-color .18s ease',
-                              '&:hover': { backgroundColor: 'rgba(255,255,255,0.03)' },
-                            }}
-                          >
-                            <Typography sx={{ fontSize: 9.5, fontWeight: 700, color: 'rgba(255,255,255,0.25)', width: 14, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
-                              {index + 1}
-                            </Typography>
-                            <Typography sx={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
-                              {set.duration_seconds != null
-                                ? `Hold ${formatDuration(set.duration_seconds)}`
-                                : (set.weight == null && set.reps == null)
-                                  ? 'Completed'
-                                  : `${set.weight} kg × ${set.reps}`}
-                            </Typography>
-                            <IconButton
-                              size="small"
-                              onClick={() => { handleRemoveSet(set.id); haptic(); }}
-                              sx={{ p: 0.375, color: 'rgba(255,255,255,0.22)', flexShrink: 0, '&:hover': { color: '#F09595' } }}
-                            >
-                              <DeleteIcon sx={{ fontSize: 15 }} />
-                            </IconButton>
-                          </Box>
-                        ))}
-                      </Box>
-                    );
-                  });
-                })()}
-              </Panel>
-            )}
-
-            {/* ── Strength curve ─────────────────────────────────────────── */}
-            {selectedExercise && !isMobility && (recentSets.length > 0 || currentExerciseSets.length > 0) && (
-              <Panel>
-                <PanelLabel
-                  right={
-                    <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center' }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                        <Box sx={{ width: 14, height: 2, backgroundColor: TEAL, borderRadius: 1 }} />
-                        <Typography sx={{ fontSize: 9.5, color: 'rgba(255,255,255,0.4)' }}>median</Typography>
-                      </Box>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                        <Box sx={{ width: 7, height: 7, borderRadius: '50%', backgroundColor: TEAL }} />
-                        <Typography sx={{ fontSize: 9.5, color: 'rgba(255,255,255,0.4)' }}>today</Typography>
-                      </Box>
+              {/* ── 9. Strength curve ────────────────────────────────────── */}
+              {!isMobility && (recentSets.length > 0 || currentExerciseSets.length > 0) && (
+                <Surface sx={{ p: 1.5 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mb: 0.5 }}>
+                    <Box sx={labelSx}>Strength curve</Box>
+                    <Box sx={{ fontSize: 13, fontWeight: 600, color: CY.muted, letterSpacing: '0.06em' }}>
+                      e1RM <Box component="span" sx={{ color: CY.yellow, fontWeight: 700 }}>{selectionE1rm > 0 ? selectionE1rm.toFixed(1) : '—'}</Box>
                     </Box>
-                  }
-                >
-                  Strength curve
-                </PanelLabel>
-                <StrengthCurveChart historicalSets={recentSets} currentSets={currentExerciseSets} />
-              </Panel>
-            )}
-
-            {/* ── Recent history ─────────────────────────────────────────── */}
-            {selectedExercise && (
-              <Panel>
-                <PanelLabel
-                  right={
-                    <Typography sx={{ fontSize: 9.5, color: 'rgba(255,255,255,0.3)' }}>tap to fill</Typography>
-                  }
-                >
-                  Last 10 workouts
-                </PanelLabel>
-
-                {loadingData ? (
-                  <Box display="flex" justifyContent="center" py={2}>
-                    <CircularProgress size={20} />
                   </Box>
-                ) : recentBestSets.length > 0 ? (
-                  <Box>
-                    {recentBestSets.map((set, index) => (
-                      <Box
-                        key={`${set.date}-${index}`}
-                        onClick={() => { setWeight(set.weight.toString()); setReps(set.reps.toString()); haptic(); }}
-                        sx={{
-                          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1,
-                          py: 0.75, px: 0.75, mx: -0.75, borderRadius: 1.5, cursor: 'pointer',
-                          transition: 'background-color .18s ease',
-                          '&:hover': { backgroundColor: 'rgba(255,255,255,0.04)' },
-                        }}
-                      >
-                        <Typography sx={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>{set.date}</Typography>
-                        <Typography sx={{ fontSize: 12.5, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-                          {set.weight} kg × {set.reps}
-                        </Typography>
-                      </Box>
-                    ))}
-                    {bestSetPastYear && (
-                      <Box
-                        sx={{
-                          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1,
-                          mt: 0.75, pt: 1, borderTop: '1px solid rgba(255,255,255,0.07)',
-                        }}
-                      >
-                        <Typography sx={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)' }}>
-                          {bestSetPastYear.label}
-                        </Typography>
-                        <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#facc15', fontVariantNumeric: 'tabular-nums' }}>
-                          {bestSetPastYear.weight} kg × {bestSetPastYear.reps}
-                        </Typography>
-                      </Box>
-                    )}
+                  <Box sx={{ display: 'flex', gap: 1.5, mb: 1, fontSize: 11, color: CY.muted, letterSpacing: '0.08em' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}><Box sx={{ width: 12, height: 2, backgroundColor: CY.cyan }} />MEDIAN</Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}><Box sx={{ width: 10, height: 8, backgroundColor: 'rgba(0,240,255,0.25)' }} />RANGE</Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}><Box sx={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: CY.yellow }} />SELECTED</Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}><Box sx={{ width: 7, height: 7, borderRadius: '50%', border: `1.5px solid ${CY.text}` }} />TODAY</Box>
                   </Box>
-                ) : (
-                  <Typography sx={{ fontSize: 11.5, color: 'rgba(255,255,255,0.35)' }}>
-                    No recent sets found
-                  </Typography>
-                )}
-              </Panel>
-            )}
+                  <StrengthCurve
+                    historicalSets={recentSets}
+                    currentSets={currentExerciseSets}
+                    selection={selW > 0 && selR > 0 ? { w: selW, r: selR } : null}
+                  />
+                </Surface>
+              )}
 
-            <Dialog
-              open={saveConfirmOpen}
-              onClose={() => setSaveConfirmOpen(false)}
-              PaperProps={dialogPaperProps}
-            >
-              <DialogTitle sx={{ fontSize: 15, fontWeight: 700 }}>Save workout?</DialogTitle>
-              <DialogContent>
-                <Typography sx={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>
-                  This will log {sets.length} set{sets.length !== 1 ? 's' : ''} to your history.
-                </Typography>
-              </DialogContent>
-              <DialogActions sx={{ px: 2.5, pb: 2 }}>
-                <Button onClick={() => setSaveConfirmOpen(false)} sx={{ fontSize: 13, textTransform: 'none', color: 'text.secondary' }}>
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleSaveSets}
-                  disabled={saving}
-                  sx={{
-                    fontSize: 13, fontWeight: 700, textTransform: 'none', px: 2, borderRadius: 2,
-                    color: '#06140F', backgroundColor: TEAL, '&:hover': { backgroundColor: '#00b894' },
-                  }}
-                >
-                  Yes, save
-                </Button>
-              </DialogActions>
-            </Dialog>
+              {/* ── 10. Goal + rest timer ────────────────────────────────── */}
+              {activeGoal && (
+                <GoalRow
+                  goal={activeGoal}
+                  daysLeft={daysToGoal}
+                  target={goalTarget}
+                  onUseTarget={() => fillRollers(goalTarget, 5)}
+                />
+              )}
+            </>
+          )}
 
-          </Box>
-        )}
-      </Box>
-    </LocalizationProvider>
+          {(rest || (selectedExercise && !isMobility)) && (
+            <RestTimer
+              rest={rest}
+              seconds={restSeconds}
+              onSeconds={(v) => { setRestSeconds(v); haptic(); }}
+              onAdjust={adjustRest}
+              onSkip={() => setRest(null)}
+            />
+          )}
+
+          <Dialog
+            open={saveConfirmOpen}
+            onClose={() => setSaveConfirmOpen(false)}
+            PaperProps={dialogPaperProps}
+          >
+            <DialogTitle sx={{ fontSize: 15, fontWeight: 700 }}>Save workout?</DialogTitle>
+            <DialogContent>
+              <Typography sx={{ fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>
+                This will log {sets.length} set{sets.length !== 1 ? 's' : ''} to your history.
+              </Typography>
+            </DialogContent>
+            <DialogActions sx={{ px: 2.5, pb: 2 }}>
+              <Button onClick={() => setSaveConfirmOpen(false)} sx={{ fontSize: 13, textTransform: 'none', color: 'text.secondary' }}>
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSaveSets}
+                disabled={saving}
+                sx={{
+                  fontSize: 13, fontWeight: 700, textTransform: 'none', px: 2, borderRadius: 2,
+                  color: '#06140F', backgroundColor: 'primary.main', '&:hover': { backgroundColor: '#00b894' },
+                }}
+              >
+                Yes, save
+              </Button>
+            </DialogActions>
+          </Dialog>
+        </Box>
+      )}
+    </Box>
   );
 };
 

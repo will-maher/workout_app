@@ -18,9 +18,23 @@ const ScrollablePicker = ({
   buttonHeight = 40,
   inputBackground = 'background.paper',
   autoFocusSearch = true,
+  // Optional controlled mode: the caller owns `open`, and can hide the
+  // built-in button and anchor the menu to another element instead.
+  open,
+  onOpenChange,
+  anchorEl,
+  hideButton = false,
+  paperSx = {},
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [buttonRef, setButtonRef] = useState(null);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const controlled = open !== undefined;
+  const isOpen = controlled ? open : internalOpen;
+  const setIsOpen = useCallback((next) => {
+    if (controlled) onOpenChange?.(next);
+    else setInternalOpen(next);
+  }, [controlled, onOpenChange]);
+  const [ownButtonRef, setButtonRef] = useState(null);
+  const buttonRef = anchorEl || ownButtonRef;
   const [menuRef, setMenuRef] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [menuStyle, setMenuStyle] = useState(null);
@@ -46,7 +60,7 @@ const ScrollablePicker = ({
       document.removeEventListener('touchstart', handleClickAway);
       document.body.style.overflow = 'unset';
     };
-  }, [isOpen, buttonRef, menuRef]);
+  }, [isOpen, buttonRef, menuRef, setIsOpen]);
 
   const updateMenuPosition = useCallback(() => {
     if (!buttonRef) return;
@@ -196,6 +210,7 @@ const ScrollablePicker = ({
 
   return (
     <Box sx={{ position: 'relative', width: '100%' }}>
+      {!hideButton && (
       <Button
         ref={setButtonRef}
         variant="outlined"
@@ -237,6 +252,7 @@ const ScrollablePicker = ({
           ▼
         </Typography>
       </Button>
+      )}
 
       {isOpen &&
         buttonRef &&
@@ -261,6 +277,7 @@ const ScrollablePicker = ({
               left: menuStyle.left,
               transform: 'translateZ(0)',
               willChange: 'transform',
+              ...paperSx,
             }}
           >
             <>
