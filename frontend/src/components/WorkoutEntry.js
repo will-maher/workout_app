@@ -884,8 +884,8 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
   const plannedList = useMemo(() => {
     const out = [];
     groupExercises(selectedWorkout?.exercises || []).forEach((group) => {
-      group.items.forEach(({ exercise }) => {
-        out.push({ planned: exercise, data: exerciseByName.get(exercise.exercise) || null, superset: group.items.length > 1 });
+      group.items.forEach(({ exercise, index }) => {
+        out.push({ planned: exercise, index, data: exerciseByName.get(exercise.exercise) || null, superset: group.items.length > 1 });
       });
     });
     return out;
@@ -932,6 +932,93 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
 
   // Choosing a tile: same as tapping a planned row before (target reps and
   // hold carried over), and its target weight is filled once data arrives.
+  // ── Swap a planned exercise (long-press a tile) ──────────────────────────
+  // Replaces the exercise in this workout of the saved plan, keeping its slot,
+  // sets and superset link, so the change is there next time too.
+  const [swapIndex, setSwapIndex] = useState(null);
+  const longPress = useRef({ timer: null, fired: false, x: 0, y: 0 });
+
+  const cancelLongPress = () => { clearTimeout(longPress.current.timer); longPress.current.timer = null; };
+  const tilePressHandlers = (index) => (index == null ? {} : {
+    onPointerDown: (e) => {
+      cancelLongPress();
+      longPress.current.fired = false;
+      longPress.current.x = e.clientX;
+      longPress.current.y = e.clientY;
+      longPress.current.timer = setTimeout(() => {
+        longPress.current.fired = true;
+        haptic(30);
+        setSwapIndex(index);
+      }, 500);
+    },
+    onPointerMove: (e) => {
+      if (Math.abs(e.clientX - longPress.current.x) > 10 || Math.abs(e.clientY - longPress.current.y) > 10) cancelLongPress();
+    },
+    onPointerUp: cancelLongPress,
+    onPointerLeave: cancelLongPress,
+    onPointerCancel: cancelLongPress,
+    // Right-click on desktop; also the long-press menu on some phones.
+    onContextMenu: (e) => {
+      e.preventDefault();
+      if (longPress.current.fired) return;
+      cancelLongPress();
+      longPress.current.fired = true;
+      setSwapIndex(index);
+    },
+  });
+  useEffect(() => () => clearTimeout(longPress.current.timer), []);
+
+  const swapPlannedExercise = async (index, newId) => {
+    setSwapIndex(null);
+    const workout = selectedWorkout;
+    const old = workout?.exercises?.[index];
+    const next = exercises.find((ex) => ex.id === newId);
+    if (!old || !next || next.name === old.exercise) return;
+    if (workout.exercises.some((ex) => ex.exercise === next.name)) {
+      setMessage('Already in this workout');
+      return;
+    }
+    const isMob = next.category === 'mobility';
+    const replacement = {
+      ...old,
+      exercise: next.name,
+      notes: '',
+      targetReps: isMob ? null : (old.targetReps || 8),
+      targetSeconds: isMob && (next.tracking_type || 'duration') === 'duration' ? (old.targetSeconds || 30) : null,
+    };
+    const previousPlan = userPlan;
+    const newPlan = {
+      ...userPlan,
+      workouts: userPlan.workouts.map((w) => (w.id !== workout.id ? w : {
+        ...w,
+        exercises: w.exercises.map((ex, i) => (i === index ? replacement : ex)),
+      })),
+    };
+    setUserPlan(newPlan);
+    // Sets already logged today for the old exercise stay in the session, so
+    // keep a tile for it.
+    const oldData = exerciseByName.get(old.exercise);
+    if (oldData && completedByExercise[old.exercise]) {
+      setTemporaryExercises((prev) => (prev.some((t) => t.id === oldData.id) ? prev : [...prev, oldData]));
+    }
+    if (oldData && oldData.id === selectedExercise) {
+      pendingRepsRef.current = replacement.targetReps;
+      if (replacement.targetSeconds) setDuration(String(replacement.targetSeconds));
+      pendingTargetFor.current = next.id;
+      setSelectedExercise(next.id);
+    }
+    haptic(20);
+    try {
+      await axios.post(`${API_BASE_URL}/api/plan`, { plan_json: newPlan });
+      try { localStorage.setItem('cachedPlan', JSON.stringify(newPlan)); } catch {}
+      setMessage('Plan updated');
+    } catch (error) {
+      console.error('Error saving plan:', error);
+      setUserPlan(previousPlan);
+      setMessage('Error saving plan');
+    }
+  };
+
   const chooseExercise = (data, planned) => {
     setOpenPanel(null);
     if (!data) return;
@@ -1138,10 +1225,10 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
             <RollOut open={openPanel === 'exercise'} id="exercise-grid">
               <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, pt: 1 }}>
                 {[
-                  ...plannedList.map((p) => ({ key: `p-${p.planned.exercise}`, data: p.data, planned: p.planned, superset: p.superset, name: p.planned.exercise })),
+                  ...plannedList.map((p) => ({ key: `p-${p.index}`, index: p.index, data: p.data, planned: p.planned, superset: p.superset, name: p.planned.exercise })),
                   ...temporaryExercises
                     .filter((ex) => !plannedList.some((p) => p.planned.exercise === ex.name))
-                    .map((ex) => ({ key: `t-${ex.id}`, data: ex, planned: null, superset: false, name: ex.name })),
+                    .map((ex) => ({ key: `t-${ex.id}`, index: null, data: ex, planned: null, superset: false, name: ex.name })),
                 ].map((tile) => {
                   const target = tile.planned ? (parseInt(tile.planned.sets, 10) || 0) : 0;
                   const done = completedByExercise[tile.name] || 0;
@@ -1155,8 +1242,21 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
                       disabled={!tile.data}
                       aria-current={current ? 'true' : undefined}
                       aria-label={`${tile.name}, ${done}${target ? ` of ${target}` : ''} sets`}
-                      onClick={() => chooseExercise(tile.data, tile.planned)}
+                      aria-description={tile.index != null ? 'Long press to swap for another exercise' : undefined}
+                      {...tilePressHandlers(tile.index)}
+                      onClick={() => {
+                        if (longPress.current.fired) { longPress.current.fired = false; return; }
+                        chooseExercise(tile.data, tile.planned);
+                      }}
+                      onKeyDown={(e) => {
+                        // Keyboard equivalent of the long press.
+                        if (tile.index != null && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) {
+                          e.preventDefault();
+                          setSwapIndex(tile.index);
+                        }
+                      }}
                       sx={{
+                        WebkitTouchCallout: 'none', userSelect: 'none', WebkitUserSelect: 'none',
                         position: 'relative', height: 88, p: 1, pb: 1.25,
                         display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'space-between',
                         backgroundColor: colour, color: ink,
@@ -1199,8 +1299,16 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
             </RollOut>
             <ScrollablePicker
               hideButton
-              open={pickerOpen}
-              onOpenChange={setPickerOpen}
+              open={pickerOpen || swapIndex != null}
+              onOpenChange={(o) => { if (!o) { setPickerOpen(false); setSwapIndex(null); } else setPickerOpen(true); }}
+              header={swapIndex != null && selectedWorkout?.exercises?.[swapIndex] ? (
+                <Box sx={{ px: 1.5, py: 1, borderBottom: `1px solid ${CY.border}`, fontFamily: CY.font }}>
+                  <Box sx={labelSx}>Swap in {selectedWorkout.name}</Box>
+                  <Box sx={{ mt: '2px', fontSize: 15, fontWeight: 700, textTransform: 'uppercase', color: CY.text }}>
+                    {selectedWorkout.exercises[swapIndex].exercise} <Box component="span" sx={{ color: CY.yellow }}>→</Box> …
+                  </Box>
+                </Box>
+              ) : null}
               anchorEl={exerciseBarEl}
               paperSx={{ borderRadius: 0, backgroundColor: CY.surface, borderColor: CY.border, fontFamily: CY.font }}
               items={
@@ -1211,8 +1319,15 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
                     ]
                   : [{ label: 'Loading...', items: [] }]
               }
-              value={selectedExercise}
-              onChange={(id) => { pendingTargetFor.current = id; setSelectedExercise(id); }}
+              // While swapping, highlight the exercise being swapped out.
+              value={swapIndex != null
+                ? (exerciseByName.get(selectedWorkout?.exercises?.[swapIndex]?.exercise)?.id ?? '')
+                : selectedExercise}
+              onChange={(id) => {
+                if (swapIndex != null) { swapPlannedExercise(swapIndex, id); return; }
+                pendingTargetFor.current = id;
+                setSelectedExercise(id);
+              }}
               label="Select an exercise"
               getItemLabel={(item) => item.name}
               getItemValue={(item) => item.id}
