@@ -204,7 +204,7 @@ function App() {
         }}
       >
         <Toolbar variant="dense" sx={{ minHeight: 48, px: 2, gap: 1, py: 0 }}>
-          <Typography variant="h6" component="div" sx={{ flexGrow: 1, fontWeight: 600, fontSize: 13, lineHeight: 1.2 }}>
+          <Typography variant="h6" component="div" sx={{ flexGrow: 1, fontWeight: 700, fontSize: 13, lineHeight: 1.2, letterSpacing: '0.18em', textTransform: 'uppercase' }}>
             Workout Tracker
           </Typography>
           {statusMessage ? (
@@ -247,12 +247,14 @@ function App() {
                 borderRadius: 2,
                 fontSize: 12,
                 fontWeight: 700,
-                textTransform: 'none',
+                textTransform: 'uppercase',
+                letterSpacing: '0.1em',
                 whiteSpace: 'nowrap',
-                color: '#06140F',
+                clipPath: 'polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)',
+                color: '#0A0A0A',
                 backgroundColor: 'primary.main',
-                '&:hover': { backgroundColor: '#00e6b8' },
-                '&.Mui-disabled': { color: 'rgba(6,20,15,0.5)', backgroundColor: 'rgba(0,212,170,0.45)' },
+                '&:hover': { backgroundColor: '#E3D509' },
+                '&.Mui-disabled': { color: 'rgba(10,10,10,0.5)', backgroundColor: 'rgba(252,238,10,0.45)' },
               }}
             >
               {headerAction.label}

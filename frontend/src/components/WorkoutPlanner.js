@@ -24,7 +24,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import axios from 'axios';
 import { API_BASE_URL, MOBILITY_PINK } from '../App';
 import ScrollablePicker from './ScrollablePicker';
-import { Panel, PanelLabel, TEAL } from './ui';
+import { Panel, PanelLabel, PageHeader, TEAL, pageSx, primaryButtonSx } from './ui';
 import {
   migratePlan,
   emptyPlan,
@@ -264,24 +264,21 @@ const WorkoutPlanner = ({ user }) => {
   };
 
   return (
-    <Box sx={{ maxWidth: 540, mx: 'auto', pt: 1.5, pb: 2, px: { xs: 1.5, sm: 0 } }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5 }}>
-        <Typography sx={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.025em' }}>
-          Workout Plan
-        </Typography>
+    <Box sx={pageSx}>
+      <PageHeader
+        title="Workout Plan"
+        right={
         <Button
           onClick={handleSave}
           disabled={saving || loadFailed || !plan}
           sx={{
-            height: 32, px: 1.75, borderRadius: 2, fontSize: 12.5, fontWeight: 700,
-            textTransform: 'none', color: '#06140F', backgroundColor: TEAL,
-            '&:hover': { backgroundColor: '#00e6b8' },
-            '&.Mui-disabled': { color: 'rgba(6,20,15,0.45)', backgroundColor: 'rgba(0,212,170,0.28)' },
+            ...primaryButtonSx,
           }}
         >
           {saving ? 'Saving…' : 'Save'}
         </Button>
-      </Box>
+        }
+      />
 
       {usingCachedPlan && (
         <MuiAlert severity="warning" sx={{ mb: 1.5, fontSize: 12, borderRadius: 2 }}>
@@ -297,7 +294,7 @@ const WorkoutPlanner = ({ user }) => {
       {loadFailed ? (
         <Box sx={{ textAlign: 'center', py: 6 }}>
           <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 1 }}>Couldn't load your plan.</Typography>
-          <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', mb: 2.5 }}>
+          <Typography sx={{ fontSize: 11, color: '#8F8F94', mb: 2.5 }}>
             Not showing a default plan here on purpose — saving one would overwrite your real plan.
           </Typography>
           <Button variant="outlined" size="small" onClick={() => setReloadKey((k) => k + 1)} sx={{ fontSize: 12.5, textTransform: 'none' }}>
@@ -323,7 +320,7 @@ const WorkoutPlanner = ({ user }) => {
                       display: 'flex', alignItems: 'center', cursor: 'pointer', userSelect: 'none',
                       border: '1px solid', borderColor: on ? TEAL : 'rgba(255,255,255,0.09)',
                       backgroundColor: on ? TEAL : 'transparent',
-                      color: on ? '#06140F' : 'rgba(255,255,255,0.62)',
+                      color: on ? '#0A0A0A' : 'rgba(255,255,255,0.62)',
                       fontWeight: on ? 800 : 500, fontSize: 12.5, whiteSpace: 'nowrap',
                       transition: 'all .18s ease',
                     }}
@@ -338,7 +335,7 @@ const WorkoutPlanner = ({ user }) => {
                 sx={{
                   flex: '0 0 auto', width: 34, height: 34, borderRadius: 2, cursor: 'pointer',
                   display: 'grid', placeItems: 'center',
-                  border: '1px dashed rgba(255,255,255,0.18)', color: 'rgba(255,255,255,0.5)',
+                  border: '1px dashed rgba(255,255,255,0.18)', color: '#8F8F94',
                   '&:hover': { borderColor: TEAL, color: TEAL },
                 }}
               >
@@ -350,7 +347,7 @@ const WorkoutPlanner = ({ user }) => {
           {!selected ? (
             <Panel sx={{ py: 5, textAlign: 'center' }}>
               <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 0.5 }}>No workouts yet</Typography>
-              <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', mb: 2 }}>
+              <Typography sx={{ fontSize: 11, color: '#8F8F94', mb: 2 }}>
                 Name them however you train — “Push A”, “Legs”, “Upper”.
               </Typography>
               <Button
@@ -367,14 +364,14 @@ const WorkoutPlanner = ({ user }) => {
                 <PanelLabel
                   right={
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <Typography sx={{ fontSize: 10.5, color: 'rgba(255,255,255,0.35)', fontVariantNumeric: 'tabular-nums' }}>
+                      <Typography sx={{ fontSize: 10.5, color: '#8F8F94', fontVariantNumeric: 'tabular-nums' }}>
                         {selected.exercises.length} exercises · {totalSets(selected)} sets
                       </Typography>
                       <IconButton
                         size="small"
                         aria-label="Workout options"
                         onClick={() => setWorkoutDialog({ mode: 'edit', name: selected.name })}
-                        sx={{ p: 0.5, color: 'rgba(255,255,255,0.45)' }}
+                        sx={{ p: 0.5, color: '#8F8F94' }}
                       >
                         <MoreHorizIcon sx={{ fontSize: 18 }} />
                       </IconButton>
@@ -385,7 +382,7 @@ const WorkoutPlanner = ({ user }) => {
                 </PanelLabel>
 
                 {selected.exercises.length === 0 ? (
-                  <Typography sx={{ fontSize: 11.5, color: 'rgba(255,255,255,0.3)', py: 2, textAlign: 'center' }}>
+                  <Typography sx={{ fontSize: 11.5, color: '#8F8F94', py: 2, textAlign: 'center' }}>
                     No exercises yet.
                   </Typography>
                 ) : (
@@ -423,15 +420,15 @@ const WorkoutPlanner = ({ user }) => {
                                 {ex.exercise || 'Tap to choose an exercise'}
                               </Typography>
                               {exerciseMap[ex.exercise]?.muscle_group && (
-                                <Typography sx={{ fontSize: 10.5, color: 'rgba(255,255,255,0.35)' }}>
+                                <Typography sx={{ fontSize: 10.5, color: '#8F8F94' }}>
                                   {exerciseMap[ex.exercise].muscle_group}
                                 </Typography>
                               )}
                             </Box>
-                            <Typography sx={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.55)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                            <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#8F8F94', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
                               {describeTarget(ex, exerciseMap[ex.exercise])}
                             </Typography>
-                            <ChevronRightIcon sx={{ fontSize: 17, color: 'rgba(255,255,255,0.22)', flexShrink: 0 }} />
+                            <ChevronRightIcon sx={{ fontSize: 17, color: '#8F8F94', flexShrink: 0 }} />
                           </Box>
                         ))}
                       </Box>
@@ -462,10 +459,10 @@ const WorkoutPlanner = ({ user }) => {
                   {muscleRows.map(([muscle, sets]) => (
                     <Box key={muscle} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', py: 0.5 }}>
                       <Typography sx={{ fontSize: 12.5 }}>{muscle}</Typography>
-                      <Typography sx={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', fontVariantNumeric: 'tabular-nums' }}>
+                      <Typography sx={{ fontSize: 12, color: '#8F8F94', fontVariantNumeric: 'tabular-nums' }}>
                         {sets} sets
                         {OPTIMAL_RANGES[muscle] && (
-                          <Box component="span" sx={{ color: 'rgba(255,255,255,0.28)', ml: 0.75 }}>
+                          <Box component="span" sx={{ color: '#8F8F94', ml: 0.75 }}>
                             {OPTIMAL_RANGES[muscle].sets}/wk
                           </Box>
                         )}
@@ -475,14 +472,14 @@ const WorkoutPlanner = ({ user }) => {
                   {mobility.count > 0 && (
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', py: 0.5 }}>
                       <Typography sx={{ fontSize: 12.5, color: MOBILITY_PINK }}>Mobility</Typography>
-                      <Typography sx={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', fontVariantNumeric: 'tabular-nums' }}>
+                      <Typography sx={{ fontSize: 12, color: '#8F8F94', fontVariantNumeric: 'tabular-nums' }}>
                         {mobility.count} {mobility.count === 1 ? 'exercise' : 'exercises'}
                         {mobility.seconds > 0 && ` · ${Math.round(mobility.seconds / 60 * 10) / 10} min`}
                       </Typography>
                     </Box>
                   )}
                   {muscleRows.length > 0 && (
-                    <Typography sx={{ fontSize: 10, color: 'rgba(255,255,255,0.28)', mt: 0.75 }}>
+                    <Typography sx={{ fontSize: 10, color: '#8F8F94', mt: 0.75 }}>
                       Strength sets in this workout, with the suggested weekly total alongside.
                     </Typography>
                   )}
@@ -612,7 +609,7 @@ const WorkoutPlanner = ({ user }) => {
           <Button
             onClick={commitExerciseDialog}
             disabled={!exerciseDialog?.form.exercise}
-            sx={{ fontSize: 13, fontWeight: 700, textTransform: 'none', px: 2, borderRadius: 2, color: '#06140F', backgroundColor: TEAL, '&:hover': { backgroundColor: '#00e6b8' }, '&.Mui-disabled': { backgroundColor: 'rgba(0,212,170,0.28)', color: 'rgba(6,20,15,0.45)' } }}
+            sx={{ fontSize: 13, fontWeight: 700, textTransform: 'none', px: 2, borderRadius: 2, color: '#0A0A0A', backgroundColor: TEAL, '&:hover': { backgroundColor: '#E3D509' }, '&.Mui-disabled': { backgroundColor: 'rgba(252,238,10,0.28)', color: 'rgba(10,10,10,0.45)' } }}
           >
             Done
           </Button>
@@ -685,7 +682,7 @@ const WorkoutPlanner = ({ user }) => {
               setWorkoutDialog(null);
             }}
             disabled={!workoutDialog?.name.trim()}
-            sx={{ fontSize: 13, fontWeight: 700, textTransform: 'none', px: 2, borderRadius: 2, color: '#06140F', backgroundColor: TEAL, '&:hover': { backgroundColor: '#00e6b8' }, '&.Mui-disabled': { backgroundColor: 'rgba(0,212,170,0.28)', color: 'rgba(6,20,15,0.45)' } }}
+            sx={{ fontSize: 13, fontWeight: 700, textTransform: 'none', px: 2, borderRadius: 2, color: '#0A0A0A', backgroundColor: TEAL, '&:hover': { backgroundColor: '#E3D509' }, '&.Mui-disabled': { backgroundColor: 'rgba(252,238,10,0.28)', color: 'rgba(10,10,10,0.45)' } }}
           >
             {workoutDialog?.mode === 'new' ? 'Create' : 'Save'}
           </Button>

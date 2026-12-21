@@ -107,9 +107,9 @@ const Goals = () => {
 
   const rateLabel = useMemo(() => {
     if (weeklyRate == null) return null;
-    if (weeklyRate <= 0.75) return { text: 'steady pace', color: '#5DCAA5' };
-    if (weeklyRate <= 1.5) return { text: 'realistic', color: '#5DCAA5' };
-    if (weeklyRate <= 2.5) return { text: 'ambitious', color: '#FAC775' };
+    if (weeklyRate <= 0.75) return { text: 'steady pace', color: '#00F0FF' };
+    if (weeklyRate <= 1.5) return { text: 'realistic', color: '#00F0FF' };
+    if (weeklyRate <= 2.5) return { text: 'ambitious', color: '#FF9F1C' };
     return { text: 'very aggressive', color: '#F09595' };
   }, [weeklyRate]);
 
@@ -190,7 +190,7 @@ const Goals = () => {
             <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 0.75 }}>
               No goals yet
             </Typography>
-            <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', lineHeight: 1.5 }}>
+            <Typography sx={{ fontSize: 11, color: '#8F8F94', lineHeight: 1.5 }}>
               Set a target 1RM and a date. Progress shows here, on the Performance chart, and while you log sets.
             </Typography>
           </Panel>
@@ -216,20 +216,20 @@ const Goals = () => {
                         label={status}
                         size="small"
                         sx={{
-                          fontSize: 9.5, height: 19, fontWeight: 700, letterSpacing: '0.03em', color: '#04342C',
-                          backgroundColor: goal.achieved ? '#9FE1CB' : goal.on_track ? '#5DCAA5' : '#FAC775',
+                          fontSize: 9.5, height: 19, fontWeight: 700, letterSpacing: '0.03em', color: '#0A0A0A',
+                          backgroundColor: goal.achieved ? '#66F6FF' : goal.on_track ? '#00F0FF' : '#FF9F1C',
                         }}
                       />
                       <IconButton
                         aria-label={`Delete ${goal.exercise_name} goal`}
                         onClick={(e) => { e.stopPropagation(); setDeleteTarget(goal); }}
-                        sx={{ p: 1, mr: -1, color: 'rgba(255,255,255,0.28)', '&:hover': { color: DANGER } }}
+                        sx={{ p: 1, mr: -1, color: '#8F8F94', '&:hover': { color: DANGER } }}
                       >
                         <DeleteIcon sx={{ fontSize: 16 }} />
                       </IconButton>
                     </Box>
                   </Box>
-                  <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', mb: 1.5 }}>
+                  <Typography sx={{ fontSize: 11, color: '#8F8F94', mb: 1.5 }}>
                     {goalSubtitle(goal)}
                   </Typography>
                   <Box sx={{ position: 'relative', height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', mb: 1 }}>
@@ -248,13 +248,13 @@ const Goals = () => {
                     />
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', fontVariantNumeric: 'tabular-nums' }}>
-                    <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>
+                    <Typography sx={{ fontSize: 11, color: '#8F8F94' }}>
                       now <Box component="span" sx={{ color: TEAL, fontWeight: 700 }}>{goal.current_one_rm} kg</Box>
                     </Typography>
-                    <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>
+                    <Typography sx={{ fontSize: 11, color: '#8F8F94' }}>
                       on pace {goal.expected_one_rm} kg
                     </Typography>
-                    <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>
+                    <Typography sx={{ fontSize: 11, color: '#8F8F94' }}>
                       target {goal.target_one_rm} kg
                     </Typography>
                   </Box>

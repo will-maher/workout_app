@@ -198,7 +198,7 @@ const ExerciseLibrary = () => {
               <Panel key={group.label} sx={{ pb: 0.5 }}>
                 <PanelLabel
                   sx={{ mb: 0.25 }}
-                  right={<Typography sx={{ fontSize: 10.5, color: 'rgba(255,255,255,0.3)' }}>{group.items.length}</Typography>}
+                  right={<Typography sx={{ fontSize: 10.5, color: '#8F8F94' }}>{group.items.length}</Typography>}
                 >
                   {group.label}
                 </PanelLabel>
@@ -240,12 +240,12 @@ const ExerciseLibrary = () => {
                         )}
                       </Box>
                       {ex.notes && (
-                        <Typography noWrap sx={{ fontSize: 11, fontStyle: 'italic', color: 'rgba(255,255,255,0.4)' }}>
+                        <Typography noWrap sx={{ fontSize: 11, fontStyle: 'italic', color: '#8F8F94' }}>
                           {ex.notes}
                         </Typography>
                       )}
                     </Box>
-                    <ChevronRightIcon sx={{ fontSize: 17, color: 'rgba(255,255,255,0.22)', flexShrink: 0 }} />
+                    <ChevronRightIcon sx={{ fontSize: 17, color: '#8F8F94', flexShrink: 0 }} />
                   </Box>
                 ))}
               </Panel>

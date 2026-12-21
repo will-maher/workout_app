@@ -229,7 +229,7 @@ const GoalDetail = () => {
             color: 'rgba(250, 199, 117, 0.5)',
             dashStyle: 'Dash',
             width: 1.5,
-            label: { text: `Target ${goal.target_one_rm} kg`, align: 'left', x: 4, style: { color: '#FAC775', fontSize: '10px' } },
+            label: { text: `Target ${goal.target_one_rm} kg`, align: 'left', x: 4, style: { color: '#FF9F1C', fontSize: '10px' } },
             zIndex: 3,
           }]
         : [],
@@ -247,7 +247,7 @@ const GoalDetail = () => {
       },
     },
     plotOptions: {
-      scatter: { marker: { radius: 3.5, fillColor: 'rgba(0, 212, 170, 0.55)', lineWidth: 0 }, states: { hover: { enabled: true } } },
+      scatter: { marker: { radius: 3.5, fillColor: 'rgba(0, 240, 255, 0.55)', lineWidth: 0 }, states: { hover: { enabled: true } } },
     },
     series: [
       { name: 'Daily max 1RM', data: scatterData, type: 'scatter' },
@@ -255,14 +255,14 @@ const GoalDetail = () => {
         name: 'Trend',
         data: loessLine,
         type: 'area',
-        color: '#00d4aa',
+        color: '#00F0FF',
         lineWidth: 2.5,
         // See Performance.js: area series default to threshold 0, which pins the
         // y-axis to zero and flattens the 1RM range.
         threshold: null,
         fillColor: {
           linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
-          stops: [[0, 'rgba(0, 212, 170, 0.14)'], [1, 'rgba(0, 212, 170, 0)']],
+          stops: [[0, 'rgba(0, 240, 255, 0.14)'], [1, 'rgba(0, 240, 255, 0)']],
         },
         marker: { enabled: false },
         enableMouseTracking: false,
@@ -284,7 +284,7 @@ const GoalDetail = () => {
   }), [scatterData, loessLine, prPoint, goalSeries, goal]);
 
   const status = goal ? (goal.achieved ? 'achieved' : goal.on_track ? 'on track' : 'behind') : '';
-  const statusColor = goal ? (goal.achieved ? '#9FE1CB' : goal.on_track ? '#5DCAA5' : '#FAC775') : '#5DCAA5';
+  const statusColor = goal ? (goal.achieved ? '#66F6FF' : goal.on_track ? '#00F0FF' : '#FF9F1C') : '#00F0FF';
 
   return (
     <Box sx={pageSx}>
@@ -317,7 +317,7 @@ const GoalDetail = () => {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
           <Panel>
             <PanelLabel
-              right={<Chip label={status} size="small" sx={{ fontSize: 9.5, height: 19, fontWeight: 700, letterSpacing: '0.03em', color: '#04342C', backgroundColor: statusColor }} />}
+              right={<Chip label={status} size="small" sx={{ fontSize: 9.5, height: 19, fontWeight: 700, letterSpacing: '0.03em', color: '#0A0A0A', backgroundColor: statusColor }} />}
             >
               {daysLeft}d left · by {format(parseISO(goal.target_date), 'd MMM yyyy')}
             </PanelLabel>
@@ -325,7 +325,7 @@ const GoalDetail = () => {
               <Typography sx={{ fontSize: 22, fontWeight: 700, color: TEAL, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
                 {goal.current_one_rm}
               </Typography>
-              <Typography sx={{ fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>→ {goal.target_one_rm} kg</Typography>
+              <Typography sx={{ fontSize: 12, color: '#8F8F94' }}>→ {goal.target_one_rm} kg</Typography>
             </Box>
             <Box sx={{ height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
               <Box sx={{ height: '100%', borderRadius: 3, width: `${Math.min(100, goal.progress * 100)}%`, background: `linear-gradient(90deg, ${TEAL}99 0%, ${TEAL} 100%)`, transition: 'width 0.4s ease' }} />
@@ -362,7 +362,7 @@ const GoalDetail = () => {
                   <ChangeRow label="Last 90 days" delta={changes.d90} />
                   <ChangeRow label={`Since goal start (${format(parseISO(goal.start_date), 'd MMM')})`} delta={changes.sinceStart} />
                   {allTimeBest && (
-                    <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.42)', mt: 1 }}>
+                    <Typography sx={{ fontSize: 11, color: '#8F8F94', mt: 1 }}>
                       All-time best of <Box component="span" sx={{ color: 'text.primary', fontWeight: 600 }}>{allTimeBest.value.toFixed(1)} kg</Box>
                       {' '}on {format(new Date(allTimeBest.date), 'd MMM yyyy')}
                     </Typography>

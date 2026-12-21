@@ -1636,7 +1636,7 @@ const WorkoutEntry = ({ onStatusMessage, onHeaderAction }) => {
                 disabled={saving}
                 sx={{
                   fontSize: 13, fontWeight: 700, textTransform: 'none', px: 2, borderRadius: 2,
-                  color: '#06140F', backgroundColor: 'primary.main', '&:hover': { backgroundColor: '#00b894' },
+                  color: '#0A0A0A', backgroundColor: 'primary.main', '&:hover': { backgroundColor: '#E3D509' },
                 }}
               >
                 Yes, save

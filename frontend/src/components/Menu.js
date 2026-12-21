@@ -38,10 +38,10 @@ const Row = ({ icon, title, subtitle, onClick, danger, last }) => (
     <Box sx={{ flex: 1, minWidth: 0 }}>
       <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: danger ? DANGER : 'text.primary' }}>{title}</Typography>
       {subtitle && (
-        <Typography noWrap sx={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>{subtitle}</Typography>
+        <Typography noWrap sx={{ fontSize: 11, color: '#8F8F94' }}>{subtitle}</Typography>
       )}
     </Box>
-    {!danger && <ChevronRightIcon sx={{ fontSize: 18, color: 'rgba(255,255,255,0.22)' }} />}
+    {!danger && <ChevronRightIcon sx={{ fontSize: 18, color: '#8F8F94' }} />}
   </Box>
 );
 
@@ -59,7 +59,7 @@ const Menu = ({ user, onNavigate, onLogout }) => {
         <Panel sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
           <Box
             sx={{
-              width: 38, height: 38, borderRadius: '50%', flexShrink: 0,
+              width: 38, height: 38, borderRadius: 0, flexShrink: 0,
               display: 'grid', placeItems: 'center',
               fontSize: 15, fontWeight: 700, color: TEAL,
               backgroundColor: `${TEAL}1a`, border: `1px solid ${TEAL}44`,
@@ -69,7 +69,7 @@ const Menu = ({ user, onNavigate, onLogout }) => {
           </Box>
           <Box sx={{ minWidth: 0 }}>
             <Typography noWrap sx={{ fontSize: 14, fontWeight: 600 }}>{user?.username || 'Signed in'}</Typography>
-            <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>Signed in</Typography>
+            <Typography sx={{ fontSize: 11, color: '#8F8F94' }}>Signed in</Typography>
           </Box>
         </Panel>
 

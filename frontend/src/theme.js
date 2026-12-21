@@ -1,18 +1,19 @@
 import { createTheme } from '@mui/material/styles';
 
-// ReVanced-inspired dark theme palette
+// "Cyberpunk" palette, shared with the Add tab (components/add/cyber.js):
+// yellow primary, cyan secondary, flat near-black surfaces, sharp corners.
 const colors = {
   primary: {
-    main: '#00d4aa', // Vibrant teal/cyan
-    light: '#00e6b8',
-    dark: '#00b894',
-    contrastText: '#000000'
+    main: '#FCEE0A',
+    light: '#FFF56B',
+    dark: '#E3D509',
+    contrastText: '#0A0A0A'
   },
   secondary: {
-    main: '#6366f1', // Indigo
-    light: '#818cf8',
-    dark: '#4f46e5',
-    contrastText: '#ffffff'
+    main: '#00F0FF',
+    light: '#66F6FF',
+    dark: '#00C4D1',
+    contrastText: '#0A0A0A'
   },
   success: {
     main: '#10b981', // Emerald green
@@ -30,20 +31,20 @@ const colors = {
     dark: '#dc2626'
   },
   background: {
-    default: '#0a0a0a', // Very dark background
-    paper: '#1a1a1a' // Slightly lighter dark
+    default: '#0A0A0A',
+    paper: '#141414'
   },
   text: {
-    primary: '#ffffff',
-    secondary: '#a1a1aa',
-    disabled: '#71717a'
+    primary: '#F1F1EE',
+    secondary: '#8F8F94',
+    disabled: '#5E5E63'
   },
-  divider: '#27272a'
+  divider: '#262626'
 };
 
 // Typography scale - ReVanced style
 const typography = {
-  fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif',
+  fontFamily: '"Chakra Petch", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
   h1: {
     fontSize: '2rem',
     fontWeight: 800,
@@ -107,8 +108,8 @@ const typography = {
   button: {
     fontSize: '0.875rem',
     fontWeight: 600,
-    textTransform: 'none',
-    letterSpacing: '0.01em'
+    textTransform: 'uppercase',
+    letterSpacing: '0.08em'
   },
   caption: {
     fontSize: '0.75rem',
@@ -122,9 +123,10 @@ const components = {
   MuiAppBar: {
     styleOverrides: {
       root: {
-        backgroundColor: colors.background.paper,
+        backgroundColor: colors.background.default,
+        backgroundImage: 'none',
         color: colors.text.primary,
-        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2)',
+        boxShadow: 'none',
         borderBottom: `1px solid ${colors.divider}`
       }
     }
@@ -132,8 +134,8 @@ const components = {
   MuiCard: {
     styleOverrides: {
       root: {
-        borderRadius: 16,
-        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+        borderRadius: 0,
+        boxShadow: 'none',
         border: `1px solid ${colors.divider}`,
         backdropFilter: 'blur(10px)',
         backgroundColor: colors.background.paper
@@ -143,12 +145,12 @@ const components = {
   MuiButton: {
     styleOverrides: {
       root: {
-        borderRadius: 12,
+        borderRadius: 0,
         padding: '10px 20px',
         fontWeight: 600,
         boxShadow: 'none',
-        textTransform: 'none',
-        letterSpacing: '0.01em',
+        textTransform: 'uppercase',
+        letterSpacing: '0.08em',
         transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease',
         '&:hover': {
           boxShadow: 'none'
@@ -162,11 +164,11 @@ const components = {
         }
       },
       outlined: {
-        borderColor: 'rgba(0, 212, 170, 0.5)',
+        borderColor: '#5C5710',
         color: colors.primary.main,
         '&:hover': {
           borderColor: colors.primary.main,
-          backgroundColor: 'rgba(0, 212, 170, 0.08)'
+          backgroundColor: '#1C1A05'
         }
       }
     }
@@ -175,14 +177,14 @@ const components = {
     styleOverrides: {
       root: {
         '& .MuiOutlinedInput-root': {
-          borderRadius: 12,
+          borderRadius: 0,
           backgroundColor: colors.background.paper,
           '& fieldset': {
             borderColor: colors.divider,
             borderWidth: '1px'
           },
           '&:hover fieldset': {
-            borderColor: colors.primary.light
+            borderColor: colors.text.secondary
           },
           '&.Mui-focused fieldset': {
             borderColor: colors.primary.main,
@@ -224,8 +226,9 @@ const components = {
   MuiChip: {
     styleOverrides: {
       root: {
-        borderRadius: 8,
-        fontWeight: 500,
+        borderRadius: 0,
+        fontWeight: 600,
+        letterSpacing: '0.04em',
         backgroundColor: colors.background.default,
         color: colors.text.primary
       }
@@ -234,17 +237,18 @@ const components = {
   MuiPaper: {
     styleOverrides: {
       root: {
-        borderRadius: 16,
-        backgroundColor: colors.background.paper
+        borderRadius: 0,
+        backgroundColor: colors.background.paper,
+        backgroundImage: 'none'
       }
     }
   },
   MuiBottomNavigation: {
     styleOverrides: {
       root: {
-        backgroundColor: colors.background.paper,
+        backgroundColor: '#0F0F0F',
         borderTop: `1px solid ${colors.divider}`,
-        boxShadow: '0 -4px 6px -1px rgba(0, 0, 0, 0.3)'
+        boxShadow: 'none'
       }
     }
   },
@@ -277,10 +281,26 @@ const components = {
       }
     }
   },
+  MuiDialog: {
+    styleOverrides: {
+      paper: {
+        border: `1px solid ${colors.divider}`,
+        backgroundImage: 'none'
+      }
+    }
+  },
+  MuiDialogTitle: {
+    styleOverrides: {
+      root: {
+        textTransform: 'uppercase',
+        letterSpacing: '0.06em'
+      }
+    }
+  },
   MuiAlert: {
     styleOverrides: {
       root: {
-        borderRadius: 12,
+        borderRadius: 0,
         border: `1px solid ${colors.divider}`,
         '& .MuiAlert-icon': {
           color: colors.text.primary
@@ -309,8 +329,9 @@ const theme = createTheme({
   palette: colors,
   typography,
   components,
+  // Sharp corners everywhere: sx borderRadius multiples resolve to 0 too.
   shape: {
-    borderRadius: 8
+    borderRadius: 0
   },
   spacing: 8,
   breakpoints: {
