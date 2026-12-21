@@ -25,6 +25,7 @@ const ScrollablePicker = ({
   anchorEl,
   hideButton = false,
   paperSx = {},
+  header = null,
 }) => {
   const [internalOpen, setInternalOpen] = useState(false);
   const controlled = open !== undefined;
@@ -72,7 +73,7 @@ const ScrollablePicker = ({
     // The search bar sits above the scrollable list inside the menu, so the
     // menu needs room for both: list (containerHeight) + search bar (~53px).
     const searchOffset = searchEnabled ? 53 : 0;
-    const desiredHeight = containerHeight + searchOffset;
+    const desiredHeight = containerHeight + searchOffset + (header ? 58 : 0);
     const maxHeight = Math.max(140, Math.min(desiredHeight, shouldPlaceAbove ? spaceAbove : spaceBelow));
     const top = shouldPlaceAbove ? rect.top - maxHeight - 4 : rect.bottom + 4;
     setMenuStyle({
@@ -81,7 +82,7 @@ const ScrollablePicker = ({
       width: rect.width,
       maxHeight,
     });
-  }, [buttonRef, containerHeight, searchEnabled]);
+  }, [buttonRef, containerHeight, searchEnabled, header]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -281,6 +282,7 @@ const ScrollablePicker = ({
             }}
           >
             <>
+              {header && <Box sx={{ flexShrink: 0 }}>{header}</Box>}
               {searchEnabled && (
                 <Box sx={{ p: 1, borderBottom: '1px solid', borderColor: 'divider', flexShrink: 0 }}>
                   <TextField
