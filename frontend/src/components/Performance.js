@@ -344,7 +344,7 @@ const Performance = () => {
       scatter: {
         marker: {
           radius: 3.5,
-          fillColor: 'rgba(0, 212, 170, 0.55)',
+          fillColor: 'rgba(0, 240, 255, 0.55)',
           lineWidth: 0,
         },
         states: { hover: { enabled: true } },
@@ -360,7 +360,7 @@ const Performance = () => {
         name: 'Trend',
         data: loessLine,
         type: 'area',
-        color: '#00d4aa',
+        color: '#00F0FF',
         lineWidth: 2.5,
         // Area series default to threshold 0, which forces the y-axis to include
         // zero and squashes the actual 1RM range into a sliver at the top. null
@@ -369,8 +369,8 @@ const Performance = () => {
         fillColor: {
           linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
           stops: [
-            [0, 'rgba(0, 212, 170, 0.14)'],
-            [1, 'rgba(0, 212, 170, 0)'],
+            [0, 'rgba(0, 240, 255, 0.14)'],
+            [1, 'rgba(0, 240, 255, 0)'],
           ],
         },
         marker: { enabled: false },
@@ -440,10 +440,10 @@ const Performance = () => {
         plotBands: minOpt && maxOpt ? [{
           from: minOpt,
           to: maxOpt,
-          color: 'rgba(0, 212, 170, 0.08)',
+          color: 'rgba(0, 240, 255, 0.08)',
           label: {
             text: `Optimal ${minOpt}–${maxOpt}`,
-            style: { color: '#5DCAA5', fontSize: '10px', fontWeight: '500' },
+            style: { color: '#00F0FF', fontSize: '10px', fontWeight: '500' },
           }
         }] : [],
         labels: { style: { fontSize: '11px', color: chartText } },
@@ -452,7 +452,7 @@ const Performance = () => {
       plotOptions: {
         column: { borderWidth: 0, borderRadius: 3 },
       },
-      series: [{ name: muscleGroup, data: sets, color: 'rgba(0, 212, 170, 0.8)' }],
+      series: [{ name: muscleGroup, data: sets, color: 'rgba(0, 240, 255, 0.8)' }],
       credits: { enabled: false },
       legend: { enabled: false },
     };
@@ -570,7 +570,7 @@ const Performance = () => {
                   sx={{
                     flex: 1, textAlign: 'center', py: 0.875, borderRadius: 1.5, cursor: 'pointer', userSelect: 'none',
                     fontSize: 12, fontWeight: 700,
-                    color: on ? '#06140F' : 'rgba(255,255,255,0.55)',
+                    color: on ? '#0A0A0A' : 'rgba(255,255,255,0.55)',
                     backgroundColor: on ? TEAL : 'transparent',
                     transition: 'background-color .18s ease, color .18s ease',
                   }}
@@ -655,13 +655,13 @@ const Performance = () => {
 
               <Panel>
                 <PanelLabel
-                  right={<Typography sx={{ fontSize: 10.5, color: 'rgba(255,255,255,0.35)', fontVariantNumeric: 'tabular-nums' }}>{sortedSets.length} logged</Typography>}
+                  right={<Typography sx={{ fontSize: 10.5, color: '#8F8F94', fontVariantNumeric: 'tabular-nums' }}>{sortedSets.length} logged</Typography>}
                 >
                   Log
                 </PanelLabel>
                 {groupedSets.map(([date, dateSets]) => (
                   <Box key={date} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1, py: 0.375 }}>
-                    <Typography sx={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', flexShrink: 0 }}>
+                    <Typography sx={{ fontSize: 12, color: '#8F8F94', flexShrink: 0 }}>
                       {format(parseISO(date), 'EEE d MMM yyyy')}
                     </Typography>
                     <Typography sx={{ fontSize: 12.5, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
@@ -672,7 +672,7 @@ const Performance = () => {
                   </Box>
                 ))}
                 {sortedSets.length > SETS_PREVIEW && (
-                  <Button onClick={() => setShowAllSets(v => !v)} fullWidth sx={{ mt: 0.5, fontSize: 12, textTransform: 'none', color: 'rgba(255,255,255,0.55)' }}>
+                  <Button onClick={() => setShowAllSets(v => !v)} fullWidth sx={{ mt: 0.5, fontSize: 12, textTransform: 'none', color: '#8F8F94' }}>
                     {showAllSets ? 'Show fewer' : `Show all ${sortedSets.length}`}
                   </Button>
                 )}
@@ -709,8 +709,8 @@ const Performance = () => {
                       label={activeGoal.achieved ? 'achieved' : activeGoal.on_track ? 'on track' : 'behind'}
                       size="small"
                       sx={{
-                        fontSize: 9.5, height: 19, fontWeight: 700, letterSpacing: '0.03em', color: '#04342C',
-                        backgroundColor: activeGoal.achieved ? '#9FE1CB' : activeGoal.on_track ? '#5DCAA5' : '#FAC775',
+                        fontSize: 9.5, height: 19, fontWeight: 700, letterSpacing: '0.03em', color: '#0A0A0A',
+                        backgroundColor: activeGoal.achieved ? '#66F6FF' : activeGoal.on_track ? '#00F0FF' : '#FF9F1C',
                       }}
                     />
                   }
@@ -721,12 +721,12 @@ const Performance = () => {
                   <Box sx={{ height: '100%', borderRadius: 3, width: `${Math.min(100, activeGoal.progress * 100)}%`, background: `linear-gradient(90deg, ${TEAL}99 0%, ${TEAL} 100%)`, transition: 'width 0.4s ease' }} />
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', fontVariantNumeric: 'tabular-nums' }}>
-                  <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>
+                  <Typography sx={{ fontSize: 11, color: '#8F8F94' }}>
                     <Box component="span" sx={{ color: TEAL, fontWeight: 700 }}>{activeGoal.current_one_rm} kg</Box>
                     {' → '}
                     <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>{activeGoal.target_one_rm} kg</Box>
                   </Typography>
-                  <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>
+                  <Typography sx={{ fontSize: 11, color: '#8F8F94' }}>
                     by {format(parseISO(activeGoal.target_date), 'd MMM yyyy')}
                   </Typography>
                 </Box>
@@ -739,16 +739,16 @@ const Performance = () => {
                   <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                       <Box sx={{ width: 14, height: 2, backgroundColor: TEAL, borderRadius: 1 }} />
-                      <Typography sx={{ fontSize: 9.5, color: 'rgba(255,255,255,0.4)' }}>trend</Typography>
+                      <Typography sx={{ fontSize: 9.5, color: '#8F8F94' }}>trend</Typography>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                       <Box sx={{ width: 7, height: 7, backgroundColor: '#facc15', transform: 'rotate(45deg)' }} />
-                      <Typography sx={{ fontSize: 9.5, color: 'rgba(255,255,255,0.4)' }}>best</Typography>
+                      <Typography sx={{ fontSize: 9.5, color: '#8F8F94' }}>best</Typography>
                     </Box>
                     {activeGoal && (
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <Box sx={{ width: 14, height: 0, borderTop: '2px dashed rgba(255,255,255,0.45)' }} />
-                        <Typography sx={{ fontSize: 9.5, color: 'rgba(255,255,255,0.4)' }}>goal</Typography>
+                        <Typography sx={{ fontSize: 9.5, color: '#8F8F94' }}>goal</Typography>
                       </Box>
                     )}
                   </Box>
@@ -807,7 +807,7 @@ const Performance = () => {
                 series: [{
                   name: 'Volume',
                   data: volumeData,
-                  color: 'rgba(0, 212, 170, 0.45)',
+                  color: 'rgba(0, 240, 255, 0.45)',
                 }],
                 credits: { enabled: false },
                 legend: { enabled: false },
@@ -817,13 +817,13 @@ const Performance = () => {
 
             <Panel>
               <PanelLabel
-                right={<Typography sx={{ fontSize: 10.5, color: 'rgba(255,255,255,0.35)', fontVariantNumeric: 'tabular-nums' }}>{sortedSets.length} sets</Typography>}
+                right={<Typography sx={{ fontSize: 10.5, color: '#8F8F94', fontVariantNumeric: 'tabular-nums' }}>{sortedSets.length} sets</Typography>}
               >
                 Logged sets
               </PanelLabel>
               {groupedSets.map(([date, dateSets]) => (
                 <Box key={date} sx={{ mb: 0.75 }}>
-                  <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,0.4)', mb: 0.25 }}>
+                  <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: '#8F8F94', mb: 0.25 }}>
                     {format(parseISO(date), 'EEE d MMM yyyy')}
                   </Typography>
                   {dateSets.map((row, idx) => (
@@ -832,7 +832,7 @@ const Performance = () => {
                       sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.375, fontVariantNumeric: 'tabular-nums' }}
                     >
                       <Typography sx={{ fontSize: 13 }}>{row.weight} kg × {row.reps}</Typography>
-                      <Typography sx={{ fontSize: 11.5, color: 'rgba(255,255,255,0.4)' }}>
+                      <Typography sx={{ fontSize: 11.5, color: '#8F8F94' }}>
                         {calc1RM(row.weight, row.reps).toFixed(1)} kg 1RM
                       </Typography>
                     </Box>
@@ -843,7 +843,7 @@ const Performance = () => {
                 <Button
                   onClick={() => setShowAllSets(v => !v)}
                   fullWidth
-                  sx={{ mt: 0.5, fontSize: 12, textTransform: 'none', color: 'rgba(255,255,255,0.55)' }}
+                  sx={{ mt: 0.5, fontSize: 12, textTransform: 'none', color: '#8F8F94' }}
                 >
                   {showAllSets ? 'Show fewer' : `Show all ${sortedSets.length} sets`}
                 </Button>

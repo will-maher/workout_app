@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 
-const TEAL = '#00d4aa';
+const TEAL = '#FCEE0A';
 
 // The app icon, inlined so the sign-in screen carries the same mark as the
 // home-screen shortcut it was launched from.
@@ -13,9 +13,9 @@ const LogoMark = ({ size = 60 }) => (
       borderRadius: 3,
       display: 'grid',
       placeItems: 'center',
-      background: 'linear-gradient(145deg, rgba(0,212,170,0.20) 0%, rgba(0,212,170,0.05) 100%)',
-      border: '1px solid rgba(0,212,170,0.30)',
-      boxShadow: '0 10px 30px -14px rgba(0,212,170,0.8)',
+      background: 'linear-gradient(145deg, rgba(252,238,10,0.20) 0%, rgba(252,238,10,0.05) 100%)',
+      border: '1px solid rgba(252,238,10,0.30)',
+      boxShadow: '0 10px 30px -14px rgba(252,238,10,0.8)',
     }}
   >
     <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 512 512" aria-hidden="true">
@@ -39,7 +39,7 @@ export const authFieldSx = {
     '&.Mui-focused fieldset': { borderColor: TEAL, borderWidth: 1 },
   },
   '& .MuiInputBase-input': { color: 'text.primary', fontSize: 14, py: 1.5 },
-  '& .MuiInputLabel-root': { fontSize: 14, color: 'rgba(255,255,255,0.45)' },
+  '& .MuiInputLabel-root': { fontSize: 14, color: '#8F8F94' },
   '& .MuiInputLabel-root.Mui-focused': { color: TEAL },
   '& .MuiFormHelperText-root': { fontSize: 11, ml: 0.5 },
 };
@@ -47,16 +47,17 @@ export const authFieldSx = {
 export const authButtonSx = {
   mt: 2.5,
   height: 46,
-  borderRadius: 2,
-  fontSize: 14,
-  fontWeight: 800,
-  textTransform: 'none',
-  letterSpacing: '0.01em',
-  color: '#06140F',
+  borderRadius: 0,
+  fontSize: 15,
+  fontWeight: 700,
+  textTransform: 'uppercase',
+  letterSpacing: '0.12em',
+  clipPath: 'polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px))',
+  color: '#0A0A0A',
   background: `linear-gradient(135deg, ${TEAL} 0%, ${TEAL}c8 100%)`,
   boxShadow: `0 6px 18px -10px ${TEAL}`,
   '&:hover': { background: `linear-gradient(135deg, ${TEAL} 0%, ${TEAL} 100%)` },
-  '&.Mui-disabled': { color: 'rgba(6,20,15,0.45)', background: 'rgba(0,212,170,0.28)', boxShadow: 'none' },
+  '&.Mui-disabled': { color: 'rgba(10,10,10,0.45)', background: 'rgba(252,238,10,0.28)', boxShadow: 'none' },
   '&:active': { transform: 'scale(0.99)' },
   transition: 'transform .12s ease',
 };
@@ -77,10 +78,10 @@ const AuthShell = ({ mode, onSwitch, children }) => (
     <Box sx={{ width: '100%', maxWidth: 380 }}>
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 3 }}>
         <LogoMark />
-        <Typography sx={{ mt: 1.75, fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em' }}>
+        <Typography sx={{ mt: 1.75, fontSize: 20, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase' }}>
           Workout Tracker
         </Typography>
-        <Typography sx={{ mt: 0.5, fontSize: 12.5, color: 'rgba(255,255,255,0.40)' }}>
+        <Typography sx={{ mt: 0.5, fontSize: 12.5, color: '#8F8F94' }}>
           Track every lift. Watch it add up.
         </Typography>
       </Box>
@@ -118,7 +119,7 @@ const AuthShell = ({ mode, onSwitch, children }) => (
                   userSelect: 'none',
                   fontSize: 12.5,
                   fontWeight: 700,
-                  color: active ? '#06140F' : 'rgba(255,255,255,0.55)',
+                  color: active ? '#0A0A0A' : 'rgba(255,255,255,0.55)',
                   backgroundColor: active ? TEAL : 'transparent',
                   transition: 'background-color .2s ease, color .2s ease',
                   '&:hover': active ? {} : { color: 'rgba(255,255,255,0.85)' },

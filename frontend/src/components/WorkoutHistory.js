@@ -80,7 +80,7 @@ const Heatmap = ({ workouts }) => {
     if (cell.future) return 'transparent';
     if (cell.count === 0) return 'rgba(255, 255, 255, 0.05)';
     const intensity = Math.min(1, cell.count / Math.max(maxSets * 0.75, 1));
-    return `rgba(0, 212, 170, ${0.25 + intensity * 0.65})`;
+    return `rgba(252, 238, 10, ${0.25 + intensity * 0.65})`;
   };
 
   const [picked, setPicked] = useState(null);
@@ -89,7 +89,7 @@ const Heatmap = ({ workouts }) => {
     <Panel>
       <PanelLabel
         right={
-          <Typography sx={{ fontSize: 10.5, color: 'rgba(255,255,255,0.4)', fontVariantNumeric: 'tabular-nums' }}>
+          <Typography sx={{ fontSize: 10.5, color: '#8F8F94', fontVariantNumeric: 'tabular-nums' }}>
             {picked
               ? `${format(parseISO(picked.key), 'EEE d MMM')} · ${picked.count} set${picked.count === 1 ? '' : 's'}`
               : 'tap a day'}
@@ -162,18 +162,18 @@ const WorkoutCard = ({ workout, onDelete, onEditSet }) => {
             {relativeDate(workout.date)}
           </Typography>
           {/* Muscle groups by name: the old hash-coloured dots couldn't be read. */}
-          <Typography noWrap sx={{ fontSize: 11, color: 'rgba(255,255,255,0.42)', mt: 0.125 }}>
+          <Typography noWrap sx={{ fontSize: 11, color: '#8F8F94', mt: 0.125 }}>
             {groups.slice(0, 3).join(' · ')}{groups.length > 3 ? ` +${groups.length - 3}` : ''}
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0 }}>
-          <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+          <Typography sx={{ fontSize: 11, color: '#8F8F94', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
             {sets.length} sets{volume > 0 ? ` · ${Math.round(volume).toLocaleString()} kg` : ''}
           </Typography>
           <ExpandMoreIcon
             sx={{
               fontSize: 20,
-              color: 'rgba(255,255,255,0.35)',
+              color: '#8F8F94',
               transform: open ? 'rotate(180deg)' : 'none',
               transition: 'transform 0.2s ease',
             }}
@@ -212,7 +212,7 @@ const WorkoutCard = ({ workout, onDelete, onEditSet }) => {
             </Box>
           ))}
           {workout.notes && (
-            <Typography sx={{ fontSize: 11, color: 'rgba(255,255,255,0.42)', fontStyle: 'italic', mt: 0.5 }}>
+            <Typography sx={{ fontSize: 11, color: '#8F8F94', fontStyle: 'italic', mt: 0.5 }}>
               {workout.notes}
             </Typography>
           )}
@@ -452,7 +452,7 @@ const WorkoutHistory = () => {
             </Box>
 
             {workouts.length === 0 ? (
-              <Typography align="center" sx={{ fontSize: 13, py: 4, color: 'rgba(255,255,255,0.4)' }}>
+              <Typography align="center" sx={{ fontSize: 13, py: 4, color: '#8F8F94' }}>
                 {searchDate ? 'No workout on that date' : 'No workouts recorded yet'}
               </Typography>
             ) : (

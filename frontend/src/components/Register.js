@@ -94,7 +94,7 @@ function Register({ onRegister, switchToLogin }) {
                   size="small"
                   tabIndex={-1}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  sx={{ color: 'rgba(255,255,255,0.35)', '&:hover': { color: 'rgba(255,255,255,0.7)' } }}
+                  sx={{ color: '#8F8F94', '&:hover': { color: 'rgba(255,255,255,0.7)' } }}
                 >
                   {showPassword ? <VisibilityOff sx={{ fontSize: 18 }} /> : <Visibility sx={{ fontSize: 18 }} />}
                 </IconButton>
